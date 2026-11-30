@@ -13,6 +13,13 @@ public class AppDbContext : DbContext
     public DbSet<User> Users { get; set; }
     public DbSet<Role> Roles { get; set; }
     public DbSet<Area> Areas { get; set; }
+    public DbSet<Contact> Contacts { get; set; }
+    public DbSet<Opportunity> Opportunities { get; set; }
+    public DbSet<Stage> Stages { get; set; }
+    public DbSet<TaskItem> Tasks { get; set; }
+    public DbSet<Interaction> Interactions { get; set; }
+    public DbSet<InteractionType> InteractionTypes { get; set; }
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
