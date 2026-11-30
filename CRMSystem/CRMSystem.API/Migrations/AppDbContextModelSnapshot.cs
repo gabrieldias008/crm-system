@@ -38,6 +38,43 @@ namespace CRMSystem.Api.Migrations
                     b.HasKey("AreaId");
 
                     b.ToTable("Areas");
+
+                    b.HasData(
+                        new
+                        {
+                            AreaId = 1,
+                            AreaName = "Tecnologia"
+                        },
+                        new
+                        {
+                            AreaId = 2,
+                            AreaName = "Saúde"
+                        },
+                        new
+                        {
+                            AreaId = 3,
+                            AreaName = "Educação"
+                        },
+                        new
+                        {
+                            AreaId = 4,
+                            AreaName = "Comércio"
+                        },
+                        new
+                        {
+                            AreaId = 5,
+                            AreaName = "Indústria"
+                        },
+                        new
+                        {
+                            AreaId = 6,
+                            AreaName = "Serviços"
+                        },
+                        new
+                        {
+                            AreaId = 7,
+                            AreaName = "Outro"
+                        });
                 });
 
             modelBuilder.Entity("CRMSystem.Api.Models.Company", b =>
@@ -210,6 +247,28 @@ namespace CRMSystem.Api.Migrations
                     b.HasKey("InteractionTypeId");
 
                     b.ToTable("InteractionTypes");
+
+                    b.HasData(
+                        new
+                        {
+                            InteractionTypeId = 1,
+                            Name = "Chamada"
+                        },
+                        new
+                        {
+                            InteractionTypeId = 2,
+                            Name = "Email"
+                        },
+                        new
+                        {
+                            InteractionTypeId = 3,
+                            Name = "Reunião"
+                        },
+                        new
+                        {
+                            InteractionTypeId = 4,
+                            Name = "Nota"
+                        });
                 });
 
             modelBuilder.Entity("CRMSystem.Api.Models.Opportunity", b =>
@@ -285,6 +344,18 @@ namespace CRMSystem.Api.Migrations
                     b.HasKey("RoleId");
 
                     b.ToTable("Roles");
+
+                    b.HasData(
+                        new
+                        {
+                            RoleId = 1,
+                            RoleName = "Gestor"
+                        },
+                        new
+                        {
+                            RoleId = 2,
+                            RoleName = "Comercial"
+                        });
                 });
 
             modelBuilder.Entity("CRMSystem.Api.Models.Stage", b =>
@@ -306,6 +377,44 @@ namespace CRMSystem.Api.Migrations
                     b.HasKey("StageId");
 
                     b.ToTable("Stages");
+
+                    b.HasData(
+                        new
+                        {
+                            StageId = 1,
+                            Name = "Novo",
+                            Position = 1
+                        },
+                        new
+                        {
+                            StageId = 2,
+                            Name = "Contactado",
+                            Position = 2
+                        },
+                        new
+                        {
+                            StageId = 3,
+                            Name = "Proposta",
+                            Position = 3
+                        },
+                        new
+                        {
+                            StageId = 4,
+                            Name = "Negociação",
+                            Position = 4
+                        },
+                        new
+                        {
+                            StageId = 5,
+                            Name = "Ganho",
+                            Position = 5
+                        },
+                        new
+                        {
+                            StageId = 6,
+                            Name = "Perdido",
+                            Position = 6
+                        });
                 });
 
             modelBuilder.Entity("CRMSystem.Api.Models.TaskItem", b =>

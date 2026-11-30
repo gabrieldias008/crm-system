@@ -26,6 +26,35 @@ public class AppDbContext : DbContext
         // Impede apagar em cadeia: só apaga se não houver registos ligados. (Se um User tiver Companies ligadas, não deixa apagar o User)
         foreach (var fk in modelBuilder.Model.GetEntityTypes().SelectMany(e => e.GetForeignKeys()))
             fk.DeleteBehavior = DeleteBehavior.Restrict;
+
+        //Insere dados iniciais (ou "seed data") na DB
+
+        modelBuilder.Entity<Role>().HasData(
+    new Role { RoleId = 1, RoleName = "Gestor" },
+    new Role { RoleId = 2, RoleName = "Comercial" });
+
+        modelBuilder.Entity<Stage>().HasData(
+            new Stage { StageId = 1, Name = "Novo", Position = 1 },
+            new Stage { StageId = 2, Name = "Contactado", Position = 2 },
+            new Stage { StageId = 3, Name = "Proposta", Position = 3 },
+            new Stage { StageId = 4, Name = "Negociação", Position = 4 },
+            new Stage { StageId = 5, Name = "Ganho", Position = 5 },
+            new Stage { StageId = 6, Name = "Perdido", Position = 6 });
+
+        modelBuilder.Entity<InteractionType>().HasData(
+            new InteractionType { InteractionTypeId = 1, Name = "Chamada" },
+            new InteractionType { InteractionTypeId = 2, Name = "Email" },
+            new InteractionType { InteractionTypeId = 3, Name = "Reunião" },
+            new InteractionType { InteractionTypeId = 4, Name = "Nota" });
+
+        modelBuilder.Entity<Area>().HasData(
+            new Area { AreaId = 1, AreaName = "Tecnologia" },
+            new Area { AreaId = 2, AreaName = "Saúde" },
+            new Area { AreaId = 3, AreaName = "Educação" },
+            new Area { AreaId = 4, AreaName = "Comércio" },
+            new Area { AreaId = 5, AreaName = "Indústria" },
+            new Area { AreaId = 6, AreaName = "Serviços" },
+            new Area { AreaId = 7, AreaName = "Outro" });
     }
 
 }
