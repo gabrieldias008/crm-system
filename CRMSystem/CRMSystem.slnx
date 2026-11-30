@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="CRMSystem.API/CRMSystem.Api.csproj" />
+  <Project Path="CRMSystem.Web/CRMSystem.Web.csproj" />
+</Solution>
