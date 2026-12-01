@@ -22,9 +22,17 @@ namespace CRMSystem.Api.Controllers
         //2. async Task<...> - método assíncrono.A ida á DB é lenta, e com async o "empregado de mesa" do nosso servidor fica livre para atender a outros pedidos enquanto espera.
         //3. Task<X> quer dizer "vou devolver um X mais tarde"
         //4. ActionResult<List<CompanyResponseDto>> É o tipo do resultado. List<Company> são os dados e Action Result permite, em alternativa, devolver respostas HTTP como 400, 404, etc... Este método diz que pode devolver uma lista ou resposta HTTP
-        public async Task<ActionResult<List<CompanyResponseDto>>> GetAllCompanies()
+        public async Task<ActionResult<List<CompanyResponseDto>>> GetAllCompanies(bool includeInactive = false)
         {
-            var companies = await _context.Companies.Select(c => new CompanyResponseDto
+            //Por defeito só devolve as ativas. Com ?includeInactive=true devolve todas.
+            var query = _context.Companies.AsQueryable();
+
+            if (!includeInactive)
+            {
+                query = query.Where(c => c.IsActive);
+            }
+
+            var companies = await query.Select(c => new CompanyResponseDto
             {
                 CompanyId = c.CompanyId,
                 CompanyName = c.CompanyName,
@@ -47,6 +55,23 @@ namespace CRMSystem.Api.Controllers
         [HttpPost]
         public async Task<ActionResult<CompanyResponseDto>> AddCompany(CompanyCreateDto companyDto)
         {
+            //Validações: o responsável tem de existir e estar ativo, e a área tem de existir
+            var ownerExists = await _context.Users
+                .AnyAsync(u => u.UserId == companyDto.OwnerId && u.IsActive);
+
+            if (!ownerExists)
+            {
+                return BadRequest("Responsável não encontrado ou inativo.");
+            }
+
+            var areaExists = await _context.Areas
+                .AnyAsync(a => a.AreaId == companyDto.AreaId);
+
+            if (!areaExists)
+            {
+                return BadRequest("Área não encontrada.");
+            }
+
             //Constrói uma Company a partir do DTO recebido. O DTO é o que vem do cliente, e a Company é o que vai para a DB.
             //Formato do Model que é o que a DB entende:
             var company = new Company
@@ -127,6 +152,16 @@ namespace CRMSystem.Api.Controllers
             {
                 return NotFound();
             }
+
+            //Validação: a área tem de existir (o Update não traz OwnerId)
+            var areaExists = await _context.Areas
+                .AnyAsync(a => a.AreaId == companyDto.AreaId);
+
+            if (!areaExists)
+            {
+                return BadRequest("Área não encontrada.");
+            }
+
             //Atualiza dados de acordo com o pedido
             company.CompanyName = companyDto.CompanyName;
             company.AreaId = companyDto.AreaId;
