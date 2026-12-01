@@ -1,12 +1,13 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace CRMSystem.Api.DTOs
+namespace CRMSystem.Api.DTOs.Companies
 {
-    public class CompanyUpdateDto
+    public class CompanyCreateDto
     {
-        [Required]
         [MaxLength(255)]
+        [Required]
         public string CompanyName { get; set; } = string.Empty;
+        public int OwnerId { get; set; } 
         public int AreaId { get; set; }
         [MaxLength(255)]
         public string? StreetAddress { get; set; }
@@ -22,6 +23,5 @@ namespace CRMSystem.Api.DTOs
         public string? Email { get; set; }
         [MaxLength(255)]
         public string? Website { get; set; }
-        public bool IsActive { get; set; }
     }
 }

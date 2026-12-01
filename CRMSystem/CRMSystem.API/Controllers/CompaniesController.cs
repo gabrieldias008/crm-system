@@ -2,7 +2,7 @@
 using CRMSystem.Api.Data;
 using CRMSystem.Api.Models;
 using Microsoft.EntityFrameworkCore;
-using CRMSystem.Api.DTOs;
+using CRMSystem.Api.DTOs.Companies;
 
 namespace CRMSystem.Api.Controllers
 {
