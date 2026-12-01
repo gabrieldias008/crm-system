@@ -1,0 +1,21 @@
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace CRMSystem.Api.DTOs.Tasks
+{
+    public class TaskCreateDto
+    {
+        [Required]
+        [MaxLength(255)]
+        public string Title { get; set; } = string.Empty;
+
+        public string? Description { get; set; }
+
+        public DateTime DueDate { get; set; }
+
+        public int AssignedToId { get; set; }
+
+        public int? CompanyId { get; set; }
+
+        public int? OpportunityId { get; set; }
+    }
+}

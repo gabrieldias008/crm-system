@@ -1,0 +1,294 @@
+﻿using CRMSystem.Api.Data;
+using CRMSystem.Api.DTOs.Tasks;
+using CRMSystem.Api.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace CRMSystem.Api.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class TasksController : ControllerBase
+    {
+        private readonly AppDbContext _context;
+        public TasksController(AppDbContext context)
+        {
+            _context = context;
+        }
+
+        [HttpGet]
+        public async Task<ActionResult<List<TaskResponseDto>>> GetAllTasks()
+        {
+            var task = await _context.Tasks.Select(t => new TaskResponseDto
+            {
+                TaskItemId = t.TaskItemId,
+                Title = t.Title,
+                Description = t.Description,
+                DueDate = t.DueDate,
+                AssignedToId = t.AssignedToId,
+                AssignedToName = t.AssignedTo.FullName,
+                CompanyId = t.CompanyId,
+                CompanyName = t.Company != null ? t.Company.CompanyName : null,
+                OpportunityId = t.OpportunityId,
+                OpportunityTitle = t.Opportunity != null ? t.Opportunity.Title : null,
+                IsCompleted = t.IsCompleted,
+                CompletedAt = t.CompletedAt,
+                CreatedAt = t.CreatedAt
+            }).ToListAsync();
+
+            return Ok(task);
+        }
+
+        [HttpGet("{id}")]
+        public async Task<ActionResult<TaskResponseDto>> GetTaskById(int id)
+        {
+            var task = await _context.Tasks.Where(t => t.TaskItemId == id)
+                .Select(t => new TaskResponseDto
+                {
+                    TaskItemId = t.TaskItemId,
+                    Title = t.Title,
+                    Description = t.Description,
+                    DueDate = t.DueDate,
+                    AssignedToId = t.AssignedToId,
+                    AssignedToName = t.AssignedTo.FullName,
+                    CompanyId = t.CompanyId,
+                    CompanyName = t.Company != null ? t.Company.CompanyName : null,
+                    OpportunityId = t.OpportunityId,
+                    OpportunityTitle = t.Opportunity != null ? t.Opportunity.Title : null,
+                    IsCompleted = t.IsCompleted,
+                    CompletedAt = t.CompletedAt,
+                    CreatedAt = t.CreatedAt
+                }).FirstOrDefaultAsync();
+
+            if (task == null)
+            {
+                return NotFound();
+            }
+
+            return Ok(task);
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<TaskResponseDto>> AddTask(TaskCreateDto taskDto)
+        {
+            var assignementValid = await _context.Users
+                .AnyAsync(u => u.UserId == taskDto.AssignedToId && u.IsActive);
+
+            if (!assignementValid)
+            {
+                return BadRequest("Responsável não encontrado ou inativo.");
+            }
+
+            // Só se a empresa vier preenchida
+            if (taskDto.CompanyId != null)
+            {
+                var companyExists = await _context.Companies
+                    .AnyAsync(c => c.CompanyId == taskDto.CompanyId && c.IsActive);
+
+                if (!companyExists)
+                {
+                    return BadRequest("Empresa não encontrada ou inativa.");
+                }
+            }
+
+            // Só se a oportunidade vier preenchida
+            if (taskDto.OpportunityId != null)
+            {
+                var opportunityExists = await _context.Opportunities
+                    .AnyAsync(op => op.OpportunityId == taskDto.OpportunityId && op.IsActive);
+
+                if (!opportunityExists)
+                {
+                    return BadRequest("Oportunidade não encontrada ou inativa.");
+                }
+            }
+
+            // Só se vierem os dois: a oportunidade tem de ser dessa empresa
+            if (taskDto.CompanyId != null && taskDto.OpportunityId != null)
+            {
+                var belongsToCompany = await _context.Opportunities
+                    .AnyAsync(op => op.OpportunityId == taskDto.OpportunityId
+                                 && op.CompanyId == taskDto.CompanyId);
+
+                if (!belongsToCompany)
+                {
+                    return BadRequest("A oportunidade não pertence à empresa.");
+                }
+            }
+
+            var task = new TaskItem
+            {
+                Title = taskDto.Title,
+                Description = taskDto.Description,
+                DueDate = taskDto.DueDate,
+                AssignedToId = taskDto.AssignedToId,
+                CompanyId = taskDto.CompanyId,
+                OpportunityId = taskDto.OpportunityId,
+                IsCompleted = false,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.Tasks.Add(task);
+            await _context.SaveChangesAsync();
+
+            var response = await _context.Tasks
+                .Where(t => t.TaskItemId == task.TaskItemId)
+                .Select(t => new TaskResponseDto
+                {
+                    TaskItemId = t.TaskItemId,
+                    Title = t.Title,
+                    Description = t.Description,
+                    DueDate = t.DueDate,
+                    AssignedToId = t.AssignedToId,
+                    AssignedToName = t.AssignedTo.FullName,
+                    CompanyId = t.CompanyId,
+                    CompanyName = t.Company != null ? t.Company.CompanyName : null,
+                    OpportunityId = t.OpportunityId,
+                    OpportunityTitle = t.Opportunity != null ? t.Opportunity.Title : null,
+                    IsCompleted = t.IsCompleted,
+                    CompletedAt = t.CompletedAt,
+                    CreatedAt = t.CreatedAt
+                }).FirstAsync();
+
+            return Ok(response);
+        }
+
+        [HttpPut("{id}")]
+        public async Task<ActionResult<TaskResponseDto>> UpdateTask(int id, TaskUpdateDto taskDto)
+        {
+            var task = await _context.Tasks.FindAsync(id);
+            if (task == null)
+            {
+                return NotFound();
+            }
+
+            var assignementValid = await _context.Users
+                .AnyAsync(u => u.UserId == taskDto.AssignedToId && u.IsActive);
+
+            if (!assignementValid)
+            {
+                return BadRequest("Responsável não encontrado ou inativo.");
+            }
+
+            if (taskDto.CompanyId != null)
+            {
+                var companyExists = await _context.Companies
+                    .AnyAsync(c => c.CompanyId == taskDto.CompanyId && c.IsActive);
+
+                if (!companyExists)
+                {
+                    return BadRequest("Empresa não encontrada ou inativa.");
+                }
+            }
+
+            if (taskDto.OpportunityId != null)
+            {
+                var opportunityExists = await _context.Opportunities
+                    .AnyAsync(op => op.OpportunityId == taskDto.OpportunityId && op.IsActive);
+
+                if (!opportunityExists)
+                {
+                    return BadRequest("Oportunidade não encontrada ou inativa.");
+                }
+            }
+
+            if (taskDto.CompanyId != null && taskDto.OpportunityId != null)
+            {
+                var belongsToCompany = await _context.Opportunities
+                    .AnyAsync(op => op.OpportunityId == taskDto.OpportunityId
+                                 && op.CompanyId == taskDto.CompanyId);
+
+                if (!belongsToCompany)
+                {
+                    return BadRequest("A oportunidade não pertence à empresa.");
+                }
+            }
+
+            task.Title = taskDto.Title;
+            task.Description = taskDto.Description;
+            task.DueDate = taskDto.DueDate;
+            task.AssignedToId = taskDto.AssignedToId;
+            task.CompanyId = taskDto.CompanyId;
+            task.OpportunityId = taskDto.OpportunityId;
+
+            await _context.SaveChangesAsync();
+
+            var response = await _context.Tasks
+                .Where(t => t.TaskItemId == id)
+                .Select(t => new TaskResponseDto
+                {
+                    TaskItemId = t.TaskItemId,
+                    Title = t.Title,
+                    Description = t.Description,
+                    DueDate = t.DueDate,
+                    AssignedToId = t.AssignedToId,
+                    AssignedToName = t.AssignedTo.FullName,
+                    CompanyId = t.CompanyId,
+                    CompanyName = t.Company != null ? t.Company.CompanyName : null,
+                    OpportunityId = t.OpportunityId,
+                    OpportunityTitle = t.Opportunity != null ? t.Opportunity.Title : null,
+                    IsCompleted = t.IsCompleted,
+                    CompletedAt = t.CompletedAt,
+                    CreatedAt = t.CreatedAt
+                }).FirstAsync();
+
+            return Ok(response);
+        }
+
+        [HttpPut("{id}/complete")]
+        public async Task<ActionResult<TaskResponseDto>> CompleteTask(int id)
+        {
+            var task = await _context.Tasks.FindAsync(id);
+            if (task == null)
+            {
+                return NotFound();
+            }
+
+            if (task.IsCompleted)
+            {
+                return BadRequest("Tarefa já concluída.");
+            }
+
+            task.IsCompleted = true;
+            task.CompletedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            var response = await _context.Tasks
+                .Where(t => t.TaskItemId == id)
+                .Select(t => new TaskResponseDto
+                {
+                    TaskItemId = t.TaskItemId,
+                    Title = t.Title,
+                    Description = t.Description,
+                    DueDate = t.DueDate,
+                    AssignedToId = t.AssignedToId,
+                    AssignedToName = t.AssignedTo.FullName,
+                    CompanyId = t.CompanyId,
+                    CompanyName = t.Company != null ? t.Company.CompanyName : null,
+                    OpportunityId = t.OpportunityId,
+                    OpportunityTitle = t.Opportunity != null ? t.Opportunity.Title : null,
+                    IsCompleted = t.IsCompleted,
+                    CompletedAt = t.CompletedAt,
+                    CreatedAt = t.CreatedAt
+                }).FirstAsync();
+
+            return Ok(response);
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<ActionResult> DeleteTask(int id)
+        {
+            var task = await _context.Tasks.FindAsync(id);
+            if (task == null)
+            {
+                return NotFound();
+            }
+
+            _context.Tasks.Remove(task);
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+        }
+    }
+}
