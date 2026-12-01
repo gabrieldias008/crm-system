@@ -124,7 +124,7 @@ namespace CRMSystem.Api.Controllers
             contact.PhoneNumber = contactDto.PhoneNumber;
             contact.IsPrimary = contactDto.IsPrimary;
             contact.IsActive = contactDto.IsActive;
-
+            
             await _context.SaveChangesAsync();
             var response = await _context.Contacts
             .Where(c => c.ContactId == id)
