@@ -12,6 +12,10 @@ builder.Services.AddOpenApi();
 // Regista o AppDbContext com SQL Server, usando a connection string do appsettings.json.
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+//Adiciona serviço do Swagger
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
 // Fecha a lista de serviços e cria a aplicação.
 var app = builder.Build();
 
@@ -19,6 +23,9 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    //Serviços Swagger (Docs Microsoft)
+    app.UseSwagger();
+    app.UseSwaggerUI();
 }
 
 app.UseHttpsRedirection();
