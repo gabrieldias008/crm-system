@@ -9,6 +9,7 @@ namespace CRMSystem.Api.DTOs.Opportunities
         [MaxLength(255)]
         [Required]
         public string Title { get; set; } = string.Empty;
+        [Range(1, int.MaxValue)]
         public int CompanyId { get; set; }
         public int? ContactId { get; set; }
         public int? OwnerId { get; set; }

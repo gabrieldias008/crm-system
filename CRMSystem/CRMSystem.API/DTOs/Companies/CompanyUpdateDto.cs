@@ -7,6 +7,7 @@ namespace CRMSystem.Api.DTOs.Companies
         [Required]
         [MaxLength(255)]
         public string CompanyName { get; set; } = string.Empty;
+        [Range(1, int.MaxValue)]
         public int AreaId { get; set; }
         [MaxLength(255)]
         public string? StreetAddress { get; set; }
@@ -16,10 +17,13 @@ namespace CRMSystem.Api.DTOs.Companies
         public string? PostalCode { get; set; }
         [MaxLength(100)]
         public string? Country { get; set; }
+        [Phone]
         [MaxLength(30)]
         public string? PhoneNumber { get; set; }
+        [EmailAddress]
         [MaxLength(255)]
         public string? Email { get; set; }
+        [Url]
         [MaxLength(255)]
         public string? Website { get; set; }
         public bool IsActive { get; set; }

@@ -57,6 +57,16 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
+//Adiciona CORS
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("WebClient", policy =>
+        policy.WithOrigins("https://localhost:7032") // endereço do projeto Web 
+              .AllowAnyHeader()
+              .AllowAnyMethod());
+});
+
 // Fecha a lista de serviços e cria a aplicação.
 var app = builder.Build();
 
@@ -70,6 +80,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseCors("WebClient");
 
 app.UseAuthentication();
 app.UseAuthorization();
