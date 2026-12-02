@@ -11,7 +11,7 @@ namespace CRMSystem.Api.DTOs.Opportunities
         public string Title { get; set; } = string.Empty;
         public int CompanyId { get; set; }
         public int? ContactId { get; set; }
-        public int OwnerId { get; set; }
+        public int? OwnerId { get; set; }
         [Range(0, double.MaxValue)]
         public decimal Amount { get; set; }
         public DateOnly? ExpectedCloseDate { get; set; }

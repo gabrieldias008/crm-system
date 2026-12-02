@@ -1,11 +1,14 @@
 ﻿using CRMSystem.Api.Data;
 using CRMSystem.Api.DTOs.Interactions;
 using CRMSystem.Api.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace CRMSystem.Api.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
     public class InteractionsController : ControllerBase
@@ -89,6 +92,9 @@ namespace CRMSystem.Api.Controllers
         [HttpPost]
         public async Task<ActionResult<InteractionResponseDto>> AddInteraction(InteractionCreateDto interactionDto)
         {
+
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
             var companyExists = await _context.Companies
                 .AnyAsync(c => c.CompanyId == interactionDto.CompanyId && c.IsActive);
 
@@ -98,7 +104,7 @@ namespace CRMSystem.Api.Controllers
             }
 
             var userExists = await _context.Users
-                .AnyAsync(u => u.UserId == interactionDto.UserId && u.IsActive);
+                .AnyAsync(u => u.UserId == userId && u.IsActive);
 
             if (!userExists)
             {
@@ -146,7 +152,7 @@ namespace CRMSystem.Api.Controllers
                 CompanyId = interactionDto.CompanyId,
                 ContactId = interactionDto.ContactId,
                 OpportunityId = interactionDto.OpportunityId,
-                UserId = interactionDto.UserId,
+                UserId = userId,
                 InteractionTypeId = interactionDto.InteractionTypeId,
                 OccurredAt = interactionDto.OccurredAt,
                 Summary = interactionDto.Summary,
@@ -179,6 +185,7 @@ namespace CRMSystem.Api.Controllers
             return Ok(response);
         }
 
+        [Authorize(Roles = "Gestor")]
         [HttpDelete("{id}")]
         public async Task<ActionResult> DeleteInteraction(int id)
         {

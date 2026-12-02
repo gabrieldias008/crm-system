@@ -1,10 +1,12 @@
 ﻿using CRMSystem.Api.Data;
 using CRMSystem.Api.DTOs;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace CRMSystem.Api.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
     public class AreasController : ControllerBase

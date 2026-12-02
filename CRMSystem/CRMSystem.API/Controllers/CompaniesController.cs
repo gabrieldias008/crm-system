@@ -1,30 +1,33 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using CRMSystem.Api.Data;
-using CRMSystem.Api.Models;
-using Microsoft.EntityFrameworkCore;
+﻿using CRMSystem.Api.Data;
 using CRMSystem.Api.DTOs.Companies;
+using CRMSystem.Api.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace CRMSystem.Api.Controllers
 {
+    [Authorize] //só deixa usar os métodos quem tiver um token válido
     [ApiController]
     [Route("api/[controller]")]
     public class CompaniesController : ControllerBase
     {
-        //atua como uma ligação à DB, sabe onde está a base (connection string) e como são as tabelas (através dos DbSets e as classes)
         private readonly AppDbContext _context;
         public CompaniesController(AppDbContext context)
         {
             _context = context;
         }
 
-        [HttpGet] //Identifica que só responde a pedidos GET
-        //1. É public porque o ASP.NET só encontra métodos públicos.
-        //2. async Task<...> - método assíncrono.A ida á DB é lenta, e com async o "empregado de mesa" do nosso servidor fica livre para atender a outros pedidos enquanto espera.
-        //3. Task<X> quer dizer "vou devolver um X mais tarde"
-        //4. ActionResult<List<CompanyResponseDto>> É o tipo do resultado. List<Company> são os dados e Action Result permite, em alternativa, devolver respostas HTTP como 400, 404, etc... Este método diz que pode devolver uma lista ou resposta HTTP
+        [HttpGet]
         public async Task<ActionResult<List<CompanyResponseDto>>> GetAllCompanies(bool includeInactive = false)
         {
-            //Por defeito só devolve as ativas. Com ?includeInactive=true devolve todas.
+            // Só o Gestor pode ver as inativas
+            if (includeInactive && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
+            }
+
             var query = _context.Companies.AsQueryable();
 
             if (!includeInactive)
@@ -47,7 +50,7 @@ namespace CRMSystem.Api.Controllers
                 PhoneNumber = c.PhoneNumber,
                 Email = c.Email,
                 Website = c.Website
-            }).ToListAsync(); //Executa a consulta à DB e devolve uma lista no formato de CompanyResponseDto
+            }).ToListAsync();
 
             return Ok(companies);
         }
@@ -55,9 +58,18 @@ namespace CRMSystem.Api.Controllers
         [HttpPost]
         public async Task<ActionResult<CompanyResponseDto>> AddCompany(CompanyCreateDto companyDto)
         {
-            //Validações: o responsável tem de existir e estar ativo, e a área tem de existir
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+            // Se não vier dono, o criador fica dono. Se vier outro, só um Gestor pode.
+            var ownerId = companyDto.OwnerId ?? userId;
+
+            if (ownerId != userId && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
+            }
+
             var ownerExists = await _context.Users
-                .AnyAsync(u => u.UserId == companyDto.OwnerId && u.IsActive);
+                .AnyAsync(u => u.UserId == ownerId && u.IsActive);
 
             if (!ownerExists)
             {
@@ -72,12 +84,10 @@ namespace CRMSystem.Api.Controllers
                 return BadRequest("Área não encontrada.");
             }
 
-            //Constrói uma Company a partir do DTO recebido. O DTO é o que vem do cliente, e a Company é o que vai para a DB.
-            //Formato do Model que é o que a DB entende:
             var company = new Company
             {
                 CompanyName = companyDto.CompanyName,
-                OwnerId = companyDto.OwnerId,
+                OwnerId = ownerId,
                 AreaId = companyDto.AreaId,
                 StreetAddress = companyDto.StreetAddress,
                 City = companyDto.City,
@@ -90,9 +100,9 @@ namespace CRMSystem.Api.Controllers
                 IsActive = true
             };
 
-            _context.Companies.Add(company); //Adiciona a nova company
-            await _context.SaveChangesAsync(); //Grava na DB. DB atribui restantes campos como Id.
-            //Prepara resposta para o clinte no formato do DTO
+            _context.Companies.Add(company);
+            await _context.SaveChangesAsync();
+
             var response = await _context.Companies
                 .Where(c => c.CompanyId == company.CompanyId)
                 .Select(c => new CompanyResponseDto
@@ -110,7 +120,7 @@ namespace CRMSystem.Api.Controllers
                     PhoneNumber = c.PhoneNumber,
                     Email = c.Email,
                     Website = c.Website
-                }).FirstAsync(); //Devolve um único resultado.
+                }).FirstAsync();
 
             return Ok(response);
         }
@@ -153,7 +163,19 @@ namespace CRMSystem.Api.Controllers
                 return NotFound();
             }
 
-            //Validação: a área tem de existir (o Update não traz OwnerId)
+            // Só o dono ou um Gestor edita
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            if (company.OwnerId != userId && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
+            }
+
+            // Ativar/desativar é só do Gestor
+            if (companyDto.IsActive != company.IsActive && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
+            }
+
             var areaExists = await _context.Areas
                 .AnyAsync(a => a.AreaId == companyDto.AreaId);
 
@@ -162,7 +184,6 @@ namespace CRMSystem.Api.Controllers
                 return BadRequest("Área não encontrada.");
             }
 
-            //Atualiza dados de acordo com o pedido
             company.CompanyName = companyDto.CompanyName;
             company.AreaId = companyDto.AreaId;
             company.StreetAddress = companyDto.StreetAddress;
@@ -175,7 +196,7 @@ namespace CRMSystem.Api.Controllers
             company.IsActive = companyDto.IsActive;
 
             await _context.SaveChangesAsync();
-            //Fomato resposta para o cliente no formato do DTO
+
             var response = await _context.Companies
                 .Where(c => c.CompanyId == id)
                 .Select(c => new CompanyResponseDto
@@ -193,11 +214,38 @@ namespace CRMSystem.Api.Controllers
                     PhoneNumber = c.PhoneNumber,
                     Email = c.Email,
                     Website = c.Website
-                }).FirstAsync();//Devolver resultado único
+                }).FirstAsync();
 
             return Ok(response);
         }
 
+        // Só o Gestor muda o dono de uma empresa
+        [Authorize(Roles = "Gestor")]
+        [HttpPut("{id}/owner")]
+        public async Task<ActionResult> ChangeOwner(int id, CompanyOwnerDto ownerDto)
+        {
+            var company = await _context.Companies.FindAsync(id);
+            if (company == null)
+            {
+                return NotFound();
+            }
+
+            var ownerExists = await _context.Users
+                .AnyAsync(u => u.UserId == ownerDto.NewOwnerId && u.IsActive);
+
+            if (!ownerExists)
+            {
+                return BadRequest("Utilizador não encontrado ou inativo.");
+            }
+
+            company.OwnerId = ownerDto.NewOwnerId;
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+        }
+
+        // Só o Gestor desativa
+        [Authorize(Roles = "Gestor")]
         [HttpDelete("{id}")]
         public async Task<ActionResult> DeleteCompany(int id)
         {
@@ -207,7 +255,7 @@ namespace CRMSystem.Api.Controllers
                 return NotFound();
             }
 
-            company.IsActive = false; //soft delete, só vamos desativar.
+            company.IsActive = false; //soft delete
             await _context.SaveChangesAsync();
 
             return NoContent();

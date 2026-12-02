@@ -1,11 +1,14 @@
 ﻿using CRMSystem.Api.Data;
 using CRMSystem.Api.DTOs.Tasks;
 using CRMSystem.Api.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace CRMSystem.Api.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
     public class TasksController : ControllerBase
@@ -79,7 +82,6 @@ namespace CRMSystem.Api.Controllers
                 return BadRequest("Responsável não encontrado ou inativo.");
             }
 
-            // Só se a empresa vier preenchida
             if (taskDto.CompanyId != null)
             {
                 var companyExists = await _context.Companies
@@ -91,7 +93,6 @@ namespace CRMSystem.Api.Controllers
                 }
             }
 
-            // Só se a oportunidade vier preenchida
             if (taskDto.OpportunityId != null)
             {
                 var opportunityExists = await _context.Opportunities
@@ -103,7 +104,6 @@ namespace CRMSystem.Api.Controllers
                 }
             }
 
-            // Só se vierem os dois: a oportunidade tem de ser dessa empresa
             if (taskDto.CompanyId != null && taskDto.OpportunityId != null)
             {
                 var belongsToCompany = await _context.Opportunities
@@ -160,6 +160,13 @@ namespace CRMSystem.Api.Controllers
             if (task == null)
             {
                 return NotFound();
+            }
+
+            // Só o responsável ou um Gestor edita
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            if (task.AssignedToId != userId && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
             }
 
             var assignementValid = await _context.Users
@@ -244,6 +251,13 @@ namespace CRMSystem.Api.Controllers
                 return NotFound();
             }
 
+            // Só o responsável ou um Gestor conclui
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            if (task.AssignedToId != userId && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
+            }
+
             if (task.IsCompleted)
             {
                 return BadRequest("Tarefa já concluída.");
@@ -276,6 +290,8 @@ namespace CRMSystem.Api.Controllers
             return Ok(response);
         }
 
+        // Só o Gestor apaga
+        [Authorize(Roles = "Gestor")]
         [HttpDelete("{id}")]
         public async Task<ActionResult> DeleteTask(int id)
         {

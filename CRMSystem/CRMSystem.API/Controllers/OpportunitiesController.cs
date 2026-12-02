@@ -1,11 +1,14 @@
 ﻿using CRMSystem.Api.Data;
 using CRMSystem.Api.DTOs.Opportunities;
 using CRMSystem.Api.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace CRMSystem.Api.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
     public class OpportunitiesController : ControllerBase
@@ -17,16 +20,29 @@ namespace CRMSystem.Api.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<List<OpportunityResponseDto>>> GetAllOpportunities()
+        public async Task<ActionResult<List<OpportunityResponseDto>>> GetAllOpportunities(bool includeInactive = false)
         {
-            var opportunities = await _context.Opportunities.Select(op => new OpportunityResponseDto
+            // Só o Gestor pode ver as inativas
+            if (includeInactive && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
+            }
+
+            var query = _context.Opportunities.AsQueryable();
+
+            if (!includeInactive)
+            {
+                query = query.Where(op => op.IsActive);
+            }
+
+            var opportunities = await query.Select(op => new OpportunityResponseDto
             {
                 OpportunityId = op.OpportunityId,
                 Title = op.Title,
                 CompanyId = op.CompanyId,
                 CompanyName = op.Company.CompanyName,
                 ContactId = op.ContactId,
-                ContactName = op.Contact != null ? op.Contact.FullName : null, //Se o contacto existir usa o FullName, senão é null
+                ContactName = op.Contact != null ? op.Contact.FullName : null,
                 OwnerId = op.OwnerId,
                 OwnerName = op.Owner.FullName,
                 StageId = op.StageId,
@@ -77,8 +93,18 @@ namespace CRMSystem.Api.Controllers
         [HttpPost]
         public async Task<ActionResult<OpportunityResponseDto>> AddOpportunity(OpportunityCreateDto opportunityDto)
         {
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+            // Se não vier dono, o criador fica dono. Se vier outro, só um Gestor pode.
+            var ownerId = opportunityDto.OwnerId ?? userId;
+
+            if (ownerId != userId && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
+            }
+
             var companyExists = await _context.Companies
-        .AnyAsync(c => c.CompanyId == opportunityDto.CompanyId && c.IsActive);
+                .AnyAsync(c => c.CompanyId == opportunityDto.CompanyId && c.IsActive);
 
             if (!companyExists)
             {
@@ -86,17 +112,15 @@ namespace CRMSystem.Api.Controllers
             }
 
             var ownerExists = await _context.Users
-                .AnyAsync(u => u.UserId == opportunityDto.OwnerId && u.IsActive);
+                .AnyAsync(u => u.UserId == ownerId && u.IsActive);
 
             if (!ownerExists)
             {
                 return BadRequest("Utilizador não encontrado ou inativo.");
             }
 
-            //Apenas se o contacto vier preenchido, pois é nulo:
             if (opportunityDto.ContactId != null)
             {
-                //verifica se contacto existe e está ativo e se pertence á mesma empresa.
                 var contactExists = await _context.Contacts
                     .AnyAsync(c => c.ContactId == opportunityDto.ContactId &&
                     c.CompanyId == opportunityDto.CompanyId && c.IsActive);
@@ -112,7 +136,7 @@ namespace CRMSystem.Api.Controllers
                 Title = opportunityDto.Title,
                 CompanyId = opportunityDto.CompanyId,
                 ContactId = opportunityDto.ContactId,
-                OwnerId = opportunityDto.OwnerId,
+                OwnerId = ownerId,
                 Amount = opportunityDto.Amount,
                 ExpectedCloseDate = opportunityDto.ExpectedCloseDate,
                 Notes = opportunityDto.Notes,
@@ -150,26 +174,29 @@ namespace CRMSystem.Api.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<OpportunityResponseDto>> UpdateOpportunity (int id, OpportunityUpdateDto opportunityDto)
+        public async Task<ActionResult<OpportunityResponseDto>> UpdateOpportunity(int id, OpportunityUpdateDto opportunityDto)
         {
             var opportunity = await _context.Opportunities.FindAsync(id);
-            if(opportunity == null)
+            if (opportunity == null)
             {
                 return NotFound();
             }
 
-            var ownerExists = await _context.Users
-                .AnyAsync(u => u.UserId == opportunityDto.OwnerId && u.IsActive);
-
-            if (!ownerExists)
+            // Só o dono ou um Gestor edita
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            if (opportunity.OwnerId != userId && !User.IsInRole("Gestor"))
             {
-                return BadRequest("Utilizador não encontrado ou inativo.");
+                return Forbid();
             }
 
-            //Apenas se o contacto vier preenchido, pois é nulo:
+            // Ativar/desativar é só do Gestor
+            if (opportunityDto.IsActive != opportunity.IsActive && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
+            }
+
             if (opportunityDto.ContactId != null)
             {
-                //verifica se contacto existe e está ativo e se pertence á mesma empresa.
                 var contactExists = await _context.Contacts
                     .AnyAsync(c => c.ContactId == opportunityDto.ContactId &&
                     c.CompanyId == opportunity.CompanyId && c.IsActive);
@@ -182,38 +209,65 @@ namespace CRMSystem.Api.Controllers
 
             opportunity.Title = opportunityDto.Title;
             opportunity.ContactId = opportunityDto.ContactId;
-            opportunity.OwnerId = opportunityDto.OwnerId;
             opportunity.Amount = opportunityDto.Amount;
             opportunity.ExpectedCloseDate = opportunityDto.ExpectedCloseDate;
             opportunity.Notes = opportunityDto.Notes;
             opportunity.IsActive = opportunityDto.IsActive;
 
             await _context.SaveChangesAsync();
+
             var response = await _context.Opportunities
-            .Where(op => op.OpportunityId == id)
-            .Select(op => new OpportunityResponseDto
-            {
-                OpportunityId = op.OpportunityId,
-                Title = op.Title,
-                CompanyId = op.CompanyId,
-                CompanyName = op.Company.CompanyName,
-                ContactId = op.ContactId,
-                ContactName = op.Contact != null ? op.Contact.FullName : null,
-                OwnerId = op.OwnerId,
-                OwnerName = op.Owner.FullName,
-                StageId = op.StageId,
-                StageName = op.Stage.Name,
-                Amount = op.Amount,
-                ExpectedCloseDate = op.ExpectedCloseDate,
-                ClosedAt = op.ClosedAt,
-                Notes = op.Notes,
-                CreatedAt = op.CreatedAt,
-                IsActive = op.IsActive
-            }).FirstAsync();
+                .Where(op => op.OpportunityId == id)
+                .Select(op => new OpportunityResponseDto
+                {
+                    OpportunityId = op.OpportunityId,
+                    Title = op.Title,
+                    CompanyId = op.CompanyId,
+                    CompanyName = op.Company.CompanyName,
+                    ContactId = op.ContactId,
+                    ContactName = op.Contact != null ? op.Contact.FullName : null,
+                    OwnerId = op.OwnerId,
+                    OwnerName = op.Owner.FullName,
+                    StageId = op.StageId,
+                    StageName = op.Stage.Name,
+                    Amount = op.Amount,
+                    ExpectedCloseDate = op.ExpectedCloseDate,
+                    ClosedAt = op.ClosedAt,
+                    Notes = op.Notes,
+                    CreatedAt = op.CreatedAt,
+                    IsActive = op.IsActive
+                }).FirstAsync();
 
             return Ok(response);
         }
 
+        // Só o Gestor muda o dono de uma oportunidade
+        [Authorize(Roles = "Gestor")]
+        [HttpPut("{id}/owner")]
+        public async Task<ActionResult> ChangeOwner(int id, OpportunityOwnerDto ownerDto)
+        {
+            var opportunity = await _context.Opportunities.FindAsync(id);
+            if (opportunity == null)
+            {
+                return NotFound();
+            }
+
+            var ownerExists = await _context.Users
+                .AnyAsync(u => u.UserId == ownerDto.NewOwnerId && u.IsActive);
+
+            if (!ownerExists)
+            {
+                return BadRequest("Utilizador não encontrado ou inativo.");
+            }
+
+            opportunity.OwnerId = ownerDto.NewOwnerId;
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+        }
+
+        // Só o Gestor desativa
+        [Authorize(Roles = "Gestor")]
         [HttpDelete("{id}")]
         public async Task<ActionResult> DeleteOpportunity(int id)
         {
@@ -235,6 +289,13 @@ namespace CRMSystem.Api.Controllers
             if (opportunity == null)
             {
                 return NotFound();
+            }
+
+            // Só o dono ou um Gestor muda a etapa
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            if (opportunity.OwnerId != userId && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
             }
 
             var stage = await _context.Stages.FindAsync(stageDto.StageId);
@@ -280,6 +341,5 @@ namespace CRMSystem.Api.Controllers
 
             return Ok(response);
         }
-
     }
 }

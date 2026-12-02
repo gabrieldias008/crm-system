@@ -10,8 +10,6 @@ namespace CRMSystem.Api.DTOs.Interactions
 
         public int? OpportunityId { get; set; }
 
-        public int UserId { get; set; }
-
         public int InteractionTypeId { get; set; }
 
         public DateTime OccurredAt { get; set; }

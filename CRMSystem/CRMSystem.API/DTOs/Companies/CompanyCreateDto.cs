@@ -7,7 +7,7 @@ namespace CRMSystem.Api.DTOs.Companies
         [MaxLength(255)]
         [Required]
         public string CompanyName { get; set; } = string.Empty;
-        public int OwnerId { get; set; } 
+        public int? OwnerId { get; set; } 
         public int AreaId { get; set; }
         [MaxLength(255)]
         public string? StreetAddress { get; set; }
