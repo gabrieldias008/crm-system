@@ -1,178 +1,158 @@
 # CRM System API
 
-A RESTful CRM backend built with **ASP.NET Core (.NET 10)**, **Entity Framework Core** and **SQL Server**. It manages companies, contacts, sales opportunities, interactions and tasks, with JWT authentication, role-based access and a dashboard with sales metrics.
+Backend RESTful de um CRM, desenvolvido com **ASP.NET Core (.NET 10)**, **Entity Framework Core** e **SQL Server**. Gere empresas, contactos, oportunidades de venda, interações e tarefas, com autenticação JWT, acesso por perfis e um dashboard com métricas comerciais.
 
-> Part of a larger project: a Web (MVC) client will consume this API. *(coming soon)*
+> Parte de um projeto maior: um cliente Web (MVC) irá consumir esta API. *(em breve)*
 
-![Swagger overview](docs/images/swagger-overview.png)
+![Visão geral do Swagger](docs/images/swagger-overview.png)
 
-## Features
+## Funcionalidades
 
-- JWT authentication with two roles: **Gestor** (manager) and **Comercial** (sales rep)
-- Role-based data access: managers see everything, sales reps see only their own data
-- Full CRUD for Companies, Contacts, Opportunities, Interactions, Tasks, Areas and Stages
-- Soft delete (`IsActive`) and an `includeInactive` filter restricted to managers
-- Dashboard with KPIs, pipeline, closing-soon deals, tasks, recent activity and per-user performance
-- User management (list, details, activate/deactivate) for managers
-- Global exception-handling middleware with a consistent JSON error response
-- DTOs with validation, CORS configuration and Swagger/OpenAPI documentation
+- Autenticação JWT com dois perfis: **Gestor** e **Comercial**
+- Acesso a dados por perfil: o Gestor vê tudo, o Comercial vê apenas os seus dados
+- CRUD completo de Empresas, Contactos, Oportunidades, Interações, Tarefas, Áreas e Fases
+- Eliminação lógica (`IsActive`) e filtro `includeInactive` restrito ao Gestor
+- Dashboard com KPIs, pipeline, oportunidades a fechar, tarefas, atividade recente e desempenho por utilizador
+- Gestão de utilizadores (listar, detalhe, ativar/desativar) para o Gestor
+- Middleware global de tratamento de erros com resposta JSON consistente
+- DTOs com validação, configuração de CORS e documentação Swagger/OpenAPI
 
-## Tech stack
+## Tecnologias
 
-| Area | Technology |
+| Área | Tecnologia |
 |---|---|
 | Framework | ASP.NET Core Web API (.NET 10) |
-| Data access | Entity Framework Core (Code First, migrations) |
-| Database | SQL Server |
-| Auth | JWT Bearer, password hashing |
-| Docs | Swagger / OpenAPI |
+| Acesso a dados | Entity Framework Core (Code First, migrations) |
+| Base de dados | SQL Server |
+| Autenticação | JWT Bearer, hash de passwords |
+| Documentação | Swagger / OpenAPI |
 
-## Architecture
+## Arquitetura
 
 ```
-CRMSystem.API
-├── Controllers      # HTTP endpoints
-├── DTOs             # Request/response models (per feature)
-├── Models           # EF Core entities
-├── Data             # DbContext and migrations
-└── Middleware       # Global exception handling
+CRMSystem
+├── Controllers      # Endpoints HTTP
+├── DTOs             # Modelos de pedido/resposta (por funcionalidade)
+├── Models           # Entidades do EF Core
+├── Data             # DbContext e migrations
+└── Middleware       # Tratamento global de exceções
 ```
 
-## Database
+## Base de dados
 
-![Database overview](docs/images/database-overview.png)
+![Visão geral da base de dados](docs/images/database-overview.png)
 
-```mermaid
-erDiagram
-    Roles ||--o{ Users : "RoleId"
-    Areas ||--o{ Companies : "AreaId"
-    Users ||--o{ Companies : "OwnerId"
-    Companies ||--o{ Contacts : "CompanyId"
-    Companies ||--o{ Opportunities : "CompanyId"
-    Contacts |o--o{ Opportunities : "ContactId"
-    Users ||--o{ Opportunities : "OwnerId"
-    Stages ||--o{ Opportunities : "StageId"
-    Companies ||--o{ Interactions : "CompanyId"
-    Contacts |o--o{ Interactions : "ContactId"
-    Opportunities |o--o{ Interactions : "OpportunityId"
-    Users ||--o{ Interactions : "UserId"
-    InteractionTypes ||--o{ Interactions : "InteractionTypeId"
-    Users ||--o{ Tasks : "AssignedToId"
-    Companies |o--o{ Tasks : "CompanyId"
-    Opportunities |o--o{ Tasks : "OpportunityId"
-```
+Documentação detalhada de todas as tabelas, colunas e relações: [docs/modelo-de-dados.md](docs/modelo-de-dados.md).
 
-Full column-level documentation: [docs/modelo-de-dados.md](docs/modelo-de-dados.md).
+## Visão geral da API
 
-## API overview
-
-| Controller | Purpose | Access |
+| Controller | Função | Acesso |
 |---|---|---|
-| `Auth` | Login, returns a JWT | Public |
-| `Companies` | Manage companies | Authenticated |
-| `Contacts` | Manage contacts | Authenticated |
-| `Opportunities` | Manage sales opportunities | Authenticated |
-| `Interactions` | Log calls, meetings, emails | Authenticated |
-| `InteractionTypes` | Interaction types | Authenticated |
-| `Tasks` | Manage tasks | Authenticated |
-| `Areas` | Business areas | Authenticated |
-| `Stages` | Pipeline stages | Authenticated |
-| `Users` | List users, change status | Gestor only |
-| `Dashboard` | Sales metrics | Authenticated (`ByUser`: Gestor only) |
+| `Auth` | Login, devolve um JWT | Público |
+| `Companies` | Gerir empresas | Autenticado |
+| `Contacts` | Gerir contactos | Autenticado |
+| `Opportunities` | Gerir oportunidades de venda | Autenticado |
+| `Interactions` | Registar chamadas, reuniões, emails | Autenticado |
+| `InteractionTypes` | Tipos de interação | Autenticado |
+| `Tasks` | Gerir tarefas | Autenticado |
+| `Areas` | Áreas de negócio | Autenticado |
+| `Stages` | Fases do pipeline | Autenticado |
+| `Users` | Listar utilizadores, alterar estado | Apenas Gestor |
+| `Dashboard` | Métricas comerciais | Autenticado (`ByUser`: apenas Gestor) |
 
-Open `/swagger` when the API is running for the full, interactive list of endpoints.
+Com a API a correr, abre `/swagger` para ver a lista completa e interativa de endpoints.
 
-### Authentication
+### Autenticação
 
-Call `POST /api/Auth/login`, copy the token and click **Authorize** in Swagger.
+Chama `POST /api/Auth/login`, copia o token e clica em **Authorize** no Swagger.
 
 ![Login](docs/images/swagger-login.jpeg)
 
-### Access rules
+### Regras de acesso
 
-- **Gestor**: sees all companies, opportunities, interactions and tasks.
-- **Comercial**: sees only their own data.
-- A manager cannot deactivate their own account.
+- **Gestor**: vê todas as empresas, oportunidades, interações e tarefas.
+- **Comercial**: vê apenas os seus próprios dados.
+- Um Gestor não pode desativar a sua própria conta.
 
 ### Dashboard
 
-| Endpoint | Returns |
+| Endpoint | Devolve |
 |---|---|
-| `GET /api/Dashboard/KPIs` | Open amount, won amount, conversion rate, overdue tasks |
-| `GET /api/Dashboard/Pipeline` | Count and total amount per stage |
-| `GET /api/Dashboard/ClosingSoon` | Opportunities about to close |
-| `GET /api/Dashboard/MyTasks` | Pending tasks |
-| `GET /api/Dashboard/RecentActivity` | Latest 5 interactions |
-| `GET /api/Dashboard/ByUser` | Performance per user (Gestor only) |
+| `GET /api/Dashboard/KPIs` | Valor em aberto, valor ganho, taxa de conversão, tarefas em atraso |
+| `GET /api/Dashboard/Pipeline` | Número e valor total por fase |
+| `GET /api/Dashboard/ClosingSoon` | Oportunidades prestes a fechar |
+| `GET /api/Dashboard/MyTasks` | Tarefas pendentes |
+| `GET /api/Dashboard/RecentActivity` | Últimas 5 interações |
+| `GET /api/Dashboard/ByUser` | Desempenho por utilizador (apenas Gestor) |
 
-Conversion rate = won / (won + lost) × 100, rounded to 2 decimals.
+Taxa de conversão = ganhas / (ganhas + perdidas) × 100, arredondada a 2 casas decimais.
 
 ![KPIs](docs/images/swagger-kpis.png)
 ![Pipeline](docs/images/swagger-pipeline.png)
 
-### Error handling
+### Tratamento de erros
 
-Unhandled exceptions are caught by a global middleware, logged, and returned as:
+As exceções não tratadas são apanhadas por um middleware global, registadas em log e devolvidas como:
 
 ```json
 { "message": "Ocorreu um erro inesperado. Tente novamente mais tarde." }
 ```
 
-with HTTP status `500`.
+com o código HTTP `500`.
 
-## Getting started
+## Como executar
 
-### Prerequisites
+### Pré-requisitos
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- SQL Server (or SQL Server Express)
+- SQL Server (ou SQL Server Express)
 - EF Core CLI: `dotnet tool install --global dotnet-ef`
 
-### Setup
+### Configuração
 
 ```bash
 git clone https://github.com/gabrieldias008/crm-system.git
 cd crm-system/CRMSystem
 ```
 
-1. Set the connection string in `appsettings.json` (`ConnectionStrings`).
-2. Store the JWT key with user secrets (never commit it):
+1. Define a connection string em `appsettings.json` (`ConnectionStrings`).
+2. Guarda a chave JWT com user secrets (nunca a faças commit):
 
 ```bash
 dotnet user-secrets init
-dotnet user-secrets set "Jwt:Key" "<a-long-random-secret>"
+dotnet user-secrets set "Jwt:Key" "<uma-chave-secreta-longa-e-aleatoria>"
 ```
 
-3. Create the database:
+3. Cria a base de dados:
 
 ```bash
 dotnet ef database update
 ```
 
-4. Run the API:
+4. Executa a API:
 
 ```bash
 dotnet run
 ```
 
-Swagger is available at `https://localhost:7043/swagger`.
+O Swagger fica disponível em `https://localhost:7043/swagger`.
 
-## Known limitations
+## Limitações conhecidas
 
-- A deactivated user's JWT stays valid until it expires.
-- Stage ids for "won" and "lost" are fixed values in the dashboard code.
+- O JWT de um utilizador desativado continua válido até expirar.
+- Os ids das fases "ganha" e "perdida" estão fixos no código do dashboard.
 
 ## Roadmap
 
-- [x] REST API with authentication and roles
-- [x] Global error handling
-- [x] Users management
+- [x] API REST com autenticação e perfis
+- [x] Tratamento global de erros
+- [x] Gestão de utilizadores
 - [x] Dashboard
-- [ ] Web (MVC) client
-- [ ] Pagination
-- [ ] Service layer refactor
-- [ ] Unit tests (xUnit)
+- [ ] Cliente Web (MVC)
+- [ ] Paginação
+- [ ] Refactor para camada de serviços
+- [ ] Testes unitários (xUnit)
 
-## Author
+## Autor
 
 **Gabriel Dias** — diaspessoal08@gmail.com
