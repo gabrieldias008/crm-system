@@ -1,288 +1,137 @@
-###### Modelo de dados do CRM
-
-
-
-Base de dados SQL Server com 10 tabelas. PK = chave primária, FK = chave estrangeira. NULL = o campo pode ficar vazio.
-
-
-
-###### Relações principais
-
-
-- Role 1:N Users
-
-\- Users 1:N Companies (responsável)
-
-\- Areas 1:N Companies
-
-\- Companies 1:N Contacts
-
-\- Companies 1:N Opportunities
-
-\- Contacts 1:N Opportunities (opcional)
-
-\- Users 1:N Opportunities (responsável)
-
-\- Stages 1:N Opportunities
-
-\- Users 1:N Tasks (atribuída a)
-
-\- Companies 1:N Tasks (opcional)
-
-\- Opportunities 1:N Tasks (opcional)
-
-\- Companies 1:N Interactions
-
-\- Contacts 1:N Interactions (opcional)
-
-\- Opportunities 1:N Interactions (opcional)
-
-\- Users 1:N Interactions (quem registou)
-
-\- InteractionTypes 1:N Interactions
-
-
-
-Users
-
----
-
-| Campo | Tipo | Notas |
-
-|---|---|---|
-
-| UserID | int | PK |
-
-| Email | nvarchar(255) | UNIQUE |
-
-| PasswordHash | nvarchar(255) | hash da password |
-
-| FullName | nvarchar(255) | |
-
-| RoleID | int | FK, Roles |
-
-| LastLogin | datetime2 | NULL |
-
-| Deactivated | bit | |
-
-| CreatedAt | datetime2 | |
-
-
-
-Roles
-
----
-
-| Campo | Tipo | Notas |
-
-|---|---|---|
-
-| RoleID | int | PK |
-
-| Name | nvarchar(50) | Gestor, Comercial |
-
-
-
-###### Areas
-
-
-| Campo | Tipo | Notas |
-
-|---|---|---|
-
-| AreaID | int | PK |
-
-| Name | nvarchar(100) | lista fechada, inclui "Outro" |
-
-
-
-Companies
-
----
-
-| Campo | Tipo | Notas |
-
-|---|---|---|
-
-| CompanyID | int | PK |
-
-| CompanyName | nvarchar(255) | |
-
-| OwnerID | int | FK, Users |
-
-| AreaID | int | FK, Areas |
-
-| Street | nvarchar(255) | NULL |
-
-| PostalCode | nvarchar(20) | NULL |
-
-| City | nvarchar(100) | NULL |
-
-| Country | nvarchar(100) | NULL |
-
-| Phone | nvarchar(30) | NULL |
-
-| Email | nvarchar(255) | NULL |
-
-| Website | nvarchar(255) | NULL |
-
-| RegisteredAt | datetime2 | |
-
-| Deactivated | bit | arquivar em vez de apagar |
-
-
-
-Contacts
-
----
-
-| Campo | Tipo | Notas |
-
-|---|---|---|
-
-| ContactID | int | PK |
-
-| CompanyID | int | FK, Companies |
-
-| FullName | nvarchar(255) | |
-
-| JobTitle | nvarchar(100) | NULL |
-
-| Email | nvarchar(255) | NULL |
-
-| Phone | nvarchar(30) | NULL |
-
-| IsPrimary | bit | contacto principal da empresa |
-
-| Deactivated | bit | |
-
-| CreatedAt | datetime2 | |
-
-
-
-Stages
-
----
-
-| Campo | Tipo | Notas |
-
-|---|---|---|
-
-| StageID | int | PK |
-
-| Name | nvarchar(50) | Novo, Contactado, Proposta, Negociação, Ganho, Perdido |
-
-| Position | int | ordem das fases |
-
-
-
-###### Opportunities
-
-
-| Campo | Tipo | Notas |
-
-|---|---|---|
-
-| OpportunityID | int | PK |
-
-| Title | nvarchar(255) | |
-
-| CompanyID | int | FK, Companies |
-
-| ContactID | int | FK, Contacts, NULL |
-
-| OwnerID | int | FK, Users |
-
-| StageID | int | FK, Stages |
-
-| Value | decimal(18,2) | |
-
-| ExpectedCloseDate | date | NULL |
-
-| ClosedAt | datetime2 | NULL |
-
-| Notes | nvarchar(max) | NULL |
-
-| CreatedAt | datetime2 | |
-
-| Deactivated | bit | |
-
-
-
-Regra: o contacto de uma oportunidade tem de pertencer à mesma empresa (validado no código).
-
-
-
-Tasks
-
----
-
-| Campo | Tipo | Notas |
-
-|---|---|---|
-
-| TaskID | int | PK |
-
-| Title | nvarchar(255) | |
-
-| Description | nvarchar(max) | NULL |
-
-| DueDate | datetime2 | |
-
-| AssignedToID | int | FK, Users |
-
-| CompanyID | int | FK, Companies, NULL |
-
-| OpportunityID | int | FK, Opportunities, NULL |
-
-| IsCompleted | bit | |
-
-| CompletedAt | datetime2 | NULL |
-
-| CreatedAt | datetime2 | |
-
-
-
-###### InteractionTypes
-
-
-| Campo | Tipo | Notas |
-
-|---|---|---|
-
-| InteractionTypeID | int | PK |
-
-| Name | nvarchar(50) | Chamada, Email, Reunião, Nota |
-
-
-
-Interactions
-
----
-
-| Campo | Tipo | Notas |
-
-|---|---|---|
-
-| InteractionID | int | PK |
-
-| CompanyID | int | FK, Companies |
-
-| ContactID | int | FK, Contacts, NULL |
-
-| OpportunityID | int | FK, Opportunities, NULL |
-
-| UserID | int | FK, Users (quem registou) |
-
-| InteractionTypeID | int | FK, InteractionTypes |
-
-| OccurredAt | datetime2 | quando aconteceu |
-
-| Summary | nvarchar(max) | |
-
-| CreatedAt | datetime2 | quando foi registado |
-
-
-
-Regra: o último contacto de uma empresa é a data mais recente em Interactions, ignorando as de tipo "Nota".
-
+# Modelo de Dados — CRM System
+
+Base de dados: SQL Server (`CrmSystemDb`), gerida com EF Core (Code First).
+Total: 10 tabelas de negócio (a `__EFMigrationsHistory` e a `sysdiagrams` são técnicas e não estão incluídas).
+
+## Visão geral das relações
+
+| Tabela filha | Coluna (FK) | Tabela pai | Obrigatória |
+|---|---|---|---|
+| Users | RoleId | Roles | Sim |
+| Companies | AreaId | Areas | Sim |
+| Companies | OwnerId | Users | Sim |
+| Contacts | CompanyId | Companies | Sim |
+| Opportunities | CompanyId | Companies | Sim |
+| Opportunities | ContactId | Contacts | Não |
+| Opportunities | OwnerId | Users | Sim |
+| Opportunities | StageId | Stages | Sim |
+| Interactions | CompanyId | Companies | Sim |
+| Interactions | ContactId | Contacts | Não |
+| Interactions | OpportunityId | Opportunities | Não |
+| Interactions | UserId | Users | Sim |
+| Interactions | InteractionTypeId | InteractionTypes | Sim |
+| Tasks | AssignedToId | Users | Sim |
+| Tasks | CompanyId | Companies | Não |
+| Tasks | OpportunityId | Opportunities | Não |
+
+## Tabelas
+
+### Roles
+| Coluna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| RoleId | int | Não | PK |
+| RoleName | nvarchar | Não | Gestor, Comercial |
+
+### Users
+| Coluna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| UserId | int | Não | PK |
+| RoleId | int | Não | FK → Roles |
+| FullName | nvarchar | Não | |
+| Email | nvarchar | Não | |
+| PasswordHash | nvarchar | Não | Hash, nunca a password |
+| IsActive | bit | Não | Soft delete |
+| LastLogin | datetime2 | Sim | |
+| CreatedAt | datetime2 | Não | |
+
+### Areas
+| Coluna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| AreaId | int | Não | PK |
+| AreaName | nvarchar | Não | |
+
+### Companies
+| Coluna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| CompanyId | int | Não | PK |
+| CompanyName | nvarchar | Não | |
+| OwnerId | int | Não | FK → Users |
+| AreaId | int | Não | FK → Areas |
+| StreetAddress | nvarchar | Sim | |
+| City | nvarchar | Sim | |
+| PostalCode | nvarchar | Sim | |
+| Country | nvarchar | Sim | |
+| PhoneNumber | nvarchar | Sim | |
+| Email | nvarchar | Sim | |
+| Website | nvarchar | Sim | |
+| IsActive | bit | Não | Soft delete |
+| CreatedAt | datetime2 | Não | |
+
+### Contacts
+| Coluna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| ContactId | int | Não | PK |
+| CompanyId | int | Não | FK → Companies |
+| FullName | nvarchar | Não | |
+| JobTitle | nvarchar | Sim | |
+| Email | nvarchar | Sim | |
+| PhoneNumber | nvarchar | Sim | |
+| IsPrimary | bit | Não | Contacto principal da empresa |
+| IsActive | bit | Não | Soft delete |
+| CreatedAt | datetime2 | Não | |
+
+### Stages
+| Coluna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| StageId | int | Não | PK |
+| Name | nvarchar | Não | |
+| Position | int | Não | Ordem no pipeline |
+
+### Opportunities
+| Coluna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| OpportunityId | int | Não | PK |
+| Title | nvarchar | Não | |
+| CompanyId | int | Não | FK → Companies |
+| ContactId | int | Sim | FK → Contacts |
+| OwnerId | int | Não | FK → Users |
+| StageId | int | Não | FK → Stages (5 = ganha, 6 = perdida) |
+| Amount | decimal | Não | Valor da oportunidade |
+| ExpectedCloseDate | date | Sim | |
+| ClosedAt | datetime2 | Sim | |
+| Notes | nvarchar | Sim | |
+| IsActive | bit | Não | Soft delete |
+| CreatedAt | datetime2 | Não | |
+
+### InteractionTypes
+| Coluna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| InteractionTypeId | int | Não | PK |
+| Name | nvarchar | Não | |
+
+### Interactions
+| Coluna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| InteractionId | int | Não | PK |
+| CompanyId | int | Não | FK → Companies |
+| ContactId | int | Sim | FK → Contacts |
+| OpportunityId | int | Sim | FK → Opportunities |
+| UserId | int | Não | FK → Users |
+| InteractionTypeId | int | Não | FK → InteractionTypes |
+| OccurredAt | datetime2 | Não | |
+| Summary | nvarchar | Não | |
+| CreatedAt | datetime2 | Não | |
+
+### Tasks
+| Coluna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| TaskItemId | int | Não | PK |
+| Title | nvarchar | Não | |
+| Description | nvarchar | Sim | |
+| DueDate | datetime2 | Não | |
+| AssignedToId | int | Não | FK → Users |
+| CompanyId | int | Sim | FK → Companies |
+| OpportunityId | int | Sim | FK → Opportunities |
+| IsCompleted | bit | Não | |
+| CompletedAt | datetime2 | Sim | |
+| CreatedAt | datetime2 | Não | |
