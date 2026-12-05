@@ -1,4 +1,5 @@
-﻿<!DOCTYPE html>
+﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -27,6 +28,15 @@
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
                         </li>
                     </ul>
+
+                    @* Só aparece quando há sessão: mostra o nome e o botão de logout (POST) *@
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <form asp-controller="Account" asp-action="Logout" method="post" class="d-flex align-items-center gap-2">
+                            <span>@User.Identity.Name</span>
+                            <button type="submit" class="btn btn-outline-secondary btn-sm">Sair</button>
+                        </form>
+                    }
                 </div>
             </div>
         </nav>

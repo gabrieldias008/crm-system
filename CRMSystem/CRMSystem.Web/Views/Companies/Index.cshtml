@@ -1,0 +1,34 @@
+﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
+@model List<CRMSystem.Web.Models.Companies.CompanyViewModel>
+
+@{
+    ViewData["Title"] = "Empresas";
+}
+
+<h1>Empresas</h1>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Nome</th>
+            <th>Responsável</th>
+            <th>Área</th>
+            <th>Cidade</th>
+            <th>Email</th>
+            <th>Ativa</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var company in Model)
+        {
+            <tr>
+                <td>@company.CompanyName</td>
+                <td>@company.OwnerName</td>
+                <td>@company.AreaName</td>
+                <td>@company.City</td>
+                <td>@company.Email</td>
+                <td>@(company.IsActive ? "Sim" : "Não")</td>
+            </tr>
+        }
+    </tbody>
+</table>
