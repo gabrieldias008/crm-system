@@ -1,3 +1,4 @@
+using CRMSystem.Web.Handlers;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,6 +11,10 @@ if (string.IsNullOrWhiteSpace(baseUrl))
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+
+builder.Services.AddHttpContextAccessor(); // Sem isto o IHttpContextAccessor não é injetável e a app rebenta ao arrancar.
+
+builder.Services.AddTransient<JwtHandler>(); // Registar o handler que criámos.
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
 {
@@ -26,7 +31,7 @@ builder.Services.AddHttpClient("CRMApi", client =>
 {
     client.BaseAddress = new Uri(baseUrl); //vai buscar por exemplo: "https://localhost:7043/api/companies)"
 
-});
+}).AddHttpMessageHandler<JwtHandler>(); //Isto mete o nosso handler na fila de "guardas" que o pedido passa
 
 var app = builder.Build();
 
