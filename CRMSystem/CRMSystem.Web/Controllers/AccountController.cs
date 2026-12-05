@@ -1,6 +1,9 @@
 ﻿using CRMSystem.Web.Models.Account;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
 using System.Net;
+using System.Security.Claims;
 
 namespace CRMSystem.Web.Controllers
 {
@@ -61,12 +64,52 @@ namespace CRMSystem.Web.Controllers
             if (auth == null)
             {
                 ModelState.AddModelError("", "Ocorreu um erro inesperado ao iniciar sessão. Tente novamente.");
-                
+
                 return View(loginModel);
             }
+            // Claims: É como uma linha num bilhete de identidade (nome: Gabriel Dias, Role: Gestor), vêm da resposta da API
+            // Ficam guardadas (cifradas) no cookie e depois aparecem em User.
+            var claims = new List<Claim>
+            {
+                new Claim(ClaimTypes.NameIdentifier, auth.UserId.ToString()), 
+                new Claim(ClaimTypes.Name, auth.FullName),                  
+                new Claim(ClaimTypes.Role, auth.RoleName)                    
+            };
+
+            // ClaimIdentity = O Bilhete de Identidade em si. Com todas as linhas de informação. 
+            // O AuthenticationScheme diz quem "emitiu" esse BI: a autenticação por cookie
+            var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+
+            // Principal = A pessoa que tem o BI. É isto que vira o user
+            var principal = new ClaimsPrincipal(identity);
+
+            // As regras do cookie. Quando expira e se sobreviver ao fechar o browser. 
+            var props = new AuthenticationProperties
+            {
+                ExpiresUtc = auth.ExpiresAt,
+                IsPersistent = true
+            };
+
+            // cookie = prova ao Web quem sou; JWT dentro do cookie = prova à API quem sou. O JwtHandler faz a ponte.
+            props.StoreTokens(new[]
+            {
+                new AuthenticationToken { Name = "access_token", Value = auth.Token }
+            });
+
+            //Pega no principal (a pessoa e os seus claims), aplica as props (regras do cookie), cifra tudo e manda o cookie ao navegador.
+            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, props);
+
 
             // Sucesso: ler a resposta, guardar o token e redirecionar
-            return View(loginModel); // Substituir pelo .cshtml correto mais tarde.
+            return RedirectToAction("Index", "Home"); //HomePage
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Logout()
+        {
+            // Método do ASP.Net para apagar o cookie daquele esquema.
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return RedirectToAction("Login", "Account");
         }
 
     }

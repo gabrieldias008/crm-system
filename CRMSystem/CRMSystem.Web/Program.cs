@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
+
 var builder = WebApplication.CreateBuilder(args);
 var baseUrl = builder.Configuration["API:BaseUrl"];
 //Se a chave (BaseUrl) não existir, rebenta
@@ -8,6 +10,15 @@ if (string.IsNullOrWhiteSpace(baseUrl))
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
+{
+    options.LoginPath = "/Account/Login";
+    options.AccessDeniedPath = "/Account/AccessDenied";
+    options.ExpireTimeSpan = TimeSpan.FromMinutes(60);
+    options.SlidingExpiration = false; // O JWT não se renova, por isso o cookie também não.
+    options.Cookie.HttpOnly = true; // Isto diz ao navegador que o cookie só pode ser lido pelo servidor, nunca por JS da página.
+});
 
 
 //A Web precisa de saber o endereço da nossa API. Em vez de criar um HttpClient em cada pedido, regista-se aqui uma vez e recebe-lo por injeção de dependências no código. ( como o _context na API)
@@ -27,6 +38,8 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseRouting();
+
+app.UseAuthentication();
 
 app.UseAuthorization();
 
