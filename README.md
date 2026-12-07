@@ -1,14 +1,7 @@
 # CRM System
 
-![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
-![C#](https://img.shields.io/badge/C%23-239120?logo=csharp&logoColor=white)
-![SQL Server](https://img.shields.io/badge/SQL%20Server-CC2927?logo=microsoftsqlserver&logoColor=white)
-![JWT](https://img.shields.io/badge/Auth-JWT-000000?logo=jsonwebtokens&logoColor=white)
-![Estado](https://img.shields.io/badge/estado-em%20desenvolvimento-orange)
-
 CRM para gerir empresas, contactos, oportunidades de venda, interações e tarefas, com acesso por perfis (**Gestor** e **Comercial**) e um dashboard de métricas comerciais. É composto por duas aplicações ASP.NET Core (.NET 10): uma **API REST** e um **cliente Web MVC** que a consome.
 
-> [!NOTE]
 > **Estado atual:** a lógica (API e Web em C#) está completa e testada. A interface está na **versão mínima, antes do redesign**: as Views vão ser redesenhadas com IA (ver [Como foi construído](#como-foi-construído)). As capturas deste README mostram essa versão mínima.
 
 ![Dashboard do Gestor](docs/images/web-dashboard-gestor.png)
@@ -240,15 +233,15 @@ O endereço da API está em `appsettings.json` (`API:BaseUrl`, por defeito `http
 
 **Roadmap**
 
-| | Item |
+| Estado | Item |
 |---|---|
-| ✅ | API REST com autenticação, perfis, dashboard e tratamento global de erros |
-| ✅ | Cliente Web (MVC): login, Empresas, Contactos, Oportunidades, Tarefas e Dashboard |
-| ⏳ | Redesign da interface (HTML, CSS, gráficos e widgets) com IA, seguindo SDD |
-| ⏳ | Notas e histórico de interações na Web |
-| ⏳ | Paginação, camada de serviços e testes unitários (xUnit) |
-| 🎯 | Docker, CI/CD e deploy na AWS |
-| 🎯 | TypeScript, e mais profundidade em HTML, CSS e React, nos próximos projetos de portefólio |
+| Concluído | API REST com autenticação, perfis, dashboard e tratamento global de erros |
+| Concluído | Cliente Web (MVC): login, Empresas, Contactos, Oportunidades, Tarefas e Dashboard |
+| Planeado | Redesign da interface (HTML, CSS, gráficos e widgets) com IA, seguindo SDD |
+| Planeado | Notas e histórico de interações na Web |
+| Planeado | Paginação, camada de serviços e testes unitários (xUnit) |
+| Futuro | Docker, CI/CD e deploy na AWS |
+| Futuro | TypeScript, e mais profundidade em HTML, CSS e React, nos próximos projetos de portefólio |
 
 ## Demo
 
