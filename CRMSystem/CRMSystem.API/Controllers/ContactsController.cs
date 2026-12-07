@@ -4,6 +4,7 @@ using CRMSystem.Api.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace CRMSystem.Api.Controllers
 {
@@ -39,6 +40,7 @@ namespace CRMSystem.Api.Controllers
                 ContactId = c.ContactId,
                 CompanyId = c.CompanyId,
                 CompanyName = c.Company.CompanyName,
+                CompanyOwnerId = c.Company.OwnerId,
                 FullName = c.FullName,
                 JobTitle = c.JobTitle,
                 Email = c.Email,
@@ -60,6 +62,7 @@ namespace CRMSystem.Api.Controllers
                     ContactId = c.ContactId,
                     CompanyId = c.CompanyId,
                     CompanyName = c.Company.CompanyName,
+                    CompanyOwnerId = c.Company.OwnerId,
                     FullName = c.FullName,
                     JobTitle = c.JobTitle,
                     Email = c.Email,
@@ -80,13 +83,33 @@ namespace CRMSystem.Api.Controllers
         [HttpPost]
         public async Task<ActionResult<ContactResponseDto>> AddContact(ContactCreateDto contactDto)
         {
-            //AnyAsync devolve true/false e pergunta à DB "Existe alguma linha que cumpra esta condição?"
-            var companyExists = await _context.Companies
-                .AnyAsync(c => c.CompanyId == contactDto.CompanyId && c.IsActive);
+            // Vai buscar a empresa (ativa) para validar que existe e saber quem é o dono
+            var company = await _context.Companies
+                .FirstOrDefaultAsync(c => c.CompanyId == contactDto.CompanyId && c.IsActive);
 
-            if (!companyExists)
+            if (company == null)
             {
                 return BadRequest("Empresa não encontrada ou inativa.");
+            }
+
+            // Só o dono da empresa ou um Gestor adiciona contactos
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            if (company.OwnerId != userId && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
+            }
+
+            // Só pode haver um contacto principal por empresa: se este for principal, os outros deixam de ser
+            if (contactDto.IsPrimary)
+            {
+                var currentPrimaries = await _context.Contacts
+                    .Where(c => c.CompanyId == contactDto.CompanyId && c.IsPrimary)
+                    .ToListAsync();
+
+                foreach (var primary in currentPrimaries)
+                {
+                    primary.IsPrimary = false;
+                }
             }
 
             var contact = new Contact
@@ -111,6 +134,7 @@ namespace CRMSystem.Api.Controllers
                     ContactId = c.ContactId,
                     CompanyId = c.CompanyId,
                     CompanyName = c.Company.CompanyName,
+                    CompanyOwnerId = c.Company.OwnerId,
                     FullName = c.FullName,
                     JobTitle = c.JobTitle,
                     Email = c.Email,
@@ -126,16 +150,40 @@ namespace CRMSystem.Api.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<ContactResponseDto>> UpdateContact(int id, ContactUpdateDto contactDto)
         {
-            var contact = await _context.Contacts.FindAsync(id);
+            // Include traz também a empresa, para sabermos quem é o dono
+            var contact = await _context.Contacts
+                .Include(c => c.Company)
+                .FirstOrDefaultAsync(c => c.ContactId == id);
+
             if (contact == null)
             {
                 return NotFound();
+            }
+
+            // Só o dono da empresa do contacto ou um Gestor edita
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            if (contact.Company.OwnerId != userId && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
             }
 
             // Ativar/desativar é só do Gestor
             if (contactDto.IsActive != contact.IsActive && !User.IsInRole("Gestor"))
             {
                 return Forbid();
+            }
+
+            // Só pode haver um contacto principal por empresa: se este passar a principal, os outros deixam de ser
+            if (contactDto.IsPrimary && !contact.IsPrimary)
+            {
+                var otherPrimaries = await _context.Contacts
+                    .Where(c => c.CompanyId == contact.CompanyId && c.ContactId != id && c.IsPrimary)
+                    .ToListAsync();
+
+                foreach (var primary in otherPrimaries)
+                {
+                    primary.IsPrimary = false;
+                }
             }
 
             contact.FullName = contactDto.FullName;
@@ -154,6 +202,7 @@ namespace CRMSystem.Api.Controllers
                     ContactId = c.ContactId,
                     CompanyId = c.CompanyId,
                     CompanyName = c.Company.CompanyName,
+                    CompanyOwnerId = c.Company.OwnerId,
                     FullName = c.FullName,
                     JobTitle = c.JobTitle,
                     Email = c.Email,
