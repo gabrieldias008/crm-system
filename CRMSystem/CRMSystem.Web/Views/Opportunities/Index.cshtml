@@ -1,0 +1,64 @@
+﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
+@model List<CRMSystem.Web.Models.Opportunities.OpportunityViewModel>
+
+@{
+    ViewData["Title"] = "Oportunidades";
+    var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+}
+
+<h1>Oportunidades</h1>
+
+@if (TempData["Error"] != null)
+{
+    <p>@TempData["Error"]</p>
+}
+
+@if (TempData["Success"] != null)
+{
+    <p>@TempData["Success"]</p>
+}
+
+<p><a asp-action="Create">Nova oportunidade</a></p>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Título</th>
+            <th>Empresa</th>
+            <th>Contacto</th>
+            <th>Responsável</th>
+            <th>Fase</th>
+            <th>Valor</th>
+            <th>Fecho previsto</th>
+            <th>Ativa</th>
+            <th>Ações</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var oppo in Model)
+        {
+            <tr>
+                <td><a asp-action="Details" asp-route-id="@oppo.OpportunityId">@oppo.Title</a></td>
+                <td>@oppo.CompanyName</td>
+                <td>@oppo.ContactName</td>
+                <td>@oppo.OwnerName</td>
+                <td>@oppo.StageName</td>
+                <td>@oppo.Amount.ToString("N2") €</td>
+                <td>@oppo.ExpectedCloseDate?.ToString("dd/MM/yyyy")</td>
+                <td>@(oppo.IsActive ? "Sim" : "Não")</td>
+                <td>
+                    @if (User.IsInRole("Gestor") || oppo.OwnerId.ToString() == currentUserId)
+                    {
+                        <a asp-action="Edit" asp-route-id="@oppo.OpportunityId">Editar</a>
+                    }
+                    @if (User.IsInRole("Gestor") && oppo.IsActive)
+                    {
+                        <form asp-action="Deactivate" asp-route-id="@oppo.OpportunityId" method="post" style="display:inline">
+                            <button type="submit">Desativar</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

@@ -1,0 +1,70 @@
+﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
+@model CRMSystem.Web.Models.Opportunities.OpportunityEditViewModel
+
+@{
+    ViewData["Title"] = "Editar oportunidade";
+}
+
+<h1>Editar oportunidade</h1>
+
+<form asp-action="Edit" asp-route-id="@Context.Request.RouteValues["id"]" method="post">
+    <div asp-validation-summary="All"></div>
+
+    @* A empresa não se edita; vai escondida para o POST poder refazer a dropdown de contactos *@
+    <input type="hidden" name="companyId" value="@ViewBag.CompanyId" />
+
+    @if (ViewBag.CompanyName != null)
+    {
+        <p>Empresa: <strong>@ViewBag.CompanyName</strong></p>
+    }
+
+    <p>
+        <label asp-for="Title">Título</label><br />
+        <input asp-for="Title" />
+        <span asp-validation-for="Title"></span>
+    </p>
+
+    <p>
+        <label asp-for="ContactId">Contacto</label><br />
+        <select asp-for="ContactId" asp-items="(SelectList)ViewBag.Contacts">
+            <option value="">-- Sem contacto --</option>
+        </select>
+        <span asp-validation-for="ContactId"></span>
+    </p>
+
+    <p>
+        <label asp-for="Amount">Valor (€)</label><br />
+        <input asp-for="Amount" />
+        <span asp-validation-for="Amount"></span>
+    </p>
+
+    <p>
+        <label asp-for="ExpectedCloseDate">Fecho previsto</label><br />
+        <input asp-for="ExpectedCloseDate" />
+        <span asp-validation-for="ExpectedCloseDate"></span>
+    </p>
+
+    <p>
+        <label asp-for="Notes">Notas</label><br />
+        <textarea asp-for="Notes" rows="4" cols="40"></textarea>
+        <span asp-validation-for="Notes"></span>
+    </p>
+
+    @if (User.IsInRole("Gestor"))
+    {
+        <p>
+            <label asp-for="IsActive">Ativa</label>
+            <input asp-for="IsActive" />
+        </p>
+    }
+    else
+    {
+        @* Comercial não altera o estado: preserva o valor atual para a API não o ler como alteração *@
+        <input type="hidden" asp-for="IsActive" />
+    }
+
+    <p>
+        <button type="submit">Guardar</button>
+        <a asp-action="Index">Cancelar</a>
+    </p>
+</form>

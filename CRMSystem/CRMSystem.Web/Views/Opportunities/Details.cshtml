@@ -1,0 +1,74 @@
+﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
+@model CRMSystem.Web.Models.Opportunities.OpportunityViewModel
+
+@{
+    ViewData["Title"] = Model.Title;
+    var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    var canEdit = User.IsInRole("Gestor") || Model.OwnerId.ToString() == currentUserId;
+}
+
+<h1>@Model.Title</h1>
+
+@if (TempData["Error"] != null)
+{
+    <p>@TempData["Error"]</p>
+}
+
+@if (TempData["Success"] != null)
+{
+    <p>@TempData["Success"]</p>
+}
+
+<dl>
+    <dt>Empresa</dt>
+    <dd><a asp-controller="Companies" asp-action="Details" asp-route-id="@Model.CompanyId">@Model.CompanyName</a></dd>
+
+    <dt>Contacto</dt>
+    <dd>
+        @if (Model.ContactId != null)
+        {
+            <a asp-controller="Contacts" asp-action="Details" asp-route-id="@Model.ContactId">@Model.ContactName</a>
+        }
+        else
+        {
+            <span>-</span>
+        }
+    </dd>
+
+    <dt>Responsável</dt>
+    <dd>@Model.OwnerName</dd>
+
+    <dt>Fase</dt>
+    <dd>@Model.StageName</dd>
+
+    <dt>Valor</dt>
+    <dd>@Model.Amount.ToString("N2") €</dd>
+
+    <dt>Fecho previsto</dt>
+    <dd>@(Model.ExpectedCloseDate?.ToString("dd/MM/yyyy") ?? "-")</dd>
+
+    <dt>Fechada em</dt>
+    <dd>@(Model.ClosedAt?.ToString("dd/MM/yyyy HH:mm") ?? "-")</dd>
+
+    <dt>Notas</dt>
+    <dd>@Model.Notes</dd>
+
+    <dt>Criada em</dt>
+    <dd>@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</dd>
+
+    <dt>Ativa</dt>
+    <dd>@(Model.IsActive ? "Sim" : "Não")</dd>
+</dl>
+
+@if (canEdit)
+{
+    <h2>Mudar de fase</h2>
+    <form asp-action="ChangeStage" asp-route-id="@Model.OpportunityId" method="post">
+        <select name="stageId" asp-items="(SelectList)ViewBag.Stages"></select>
+        <button type="submit">Atualizar fase</button>
+    </form>
+
+    <p><a asp-action="Edit" asp-route-id="@Model.OpportunityId">Editar</a></p>
+}
+
+<p><a asp-action="Index">Voltar à lista</a></p>

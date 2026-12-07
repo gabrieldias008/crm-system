@@ -1,0 +1,55 @@
+﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
+@model CRMSystem.Web.Models.Opportunities.OpportunityCreateViewModel
+
+@{
+    ViewData["Title"] = "Nova oportunidade";
+}
+
+<h1>Nova oportunidade</h1>
+
+<form asp-action="Create" method="post">
+    <div asp-validation-summary="All"></div>
+
+    <p>
+        <label asp-for="Title">Título</label><br />
+        <input asp-for="Title" />
+        <span asp-validation-for="Title"></span>
+    </p>
+
+    <p>
+        <label asp-for="CompanyId">Empresa</label><br />
+        <select asp-for="CompanyId" asp-items="(SelectList)ViewBag.Companies"></select>
+        <span asp-validation-for="CompanyId"></span>
+    </p>
+
+    <p>
+        <label asp-for="ContactId">Contacto (opcional, tem de ser da empresa escolhida)</label><br />
+        <select asp-for="ContactId" asp-items="(SelectList)ViewBag.Contacts">
+            <option value="">-- Sem contacto --</option>
+        </select>
+        <span asp-validation-for="ContactId"></span>
+    </p>
+
+    <p>
+        <label asp-for="Amount">Valor (€)</label><br />
+        <input asp-for="Amount" />
+        <span asp-validation-for="Amount"></span>
+    </p>
+
+    <p>
+        <label asp-for="ExpectedCloseDate">Fecho previsto</label><br />
+        <input asp-for="ExpectedCloseDate" />
+        <span asp-validation-for="ExpectedCloseDate"></span>
+    </p>
+
+    <p>
+        <label asp-for="Notes">Notas</label><br />
+        <textarea asp-for="Notes" rows="4" cols="40"></textarea>
+        <span asp-validation-for="Notes"></span>
+    </p>
+
+    <p>
+        <button type="submit">Guardar</button>
+        <a asp-action="Index">Cancelar</a>
+    </p>
+</form>
