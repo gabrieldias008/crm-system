@@ -1,5 +1,5 @@
 ﻿using CRMSystem.Api.Data;
-using CRMSystem.Api.DTOs.Area;
+using CRMSystem.Api.DTOs.Areas;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
