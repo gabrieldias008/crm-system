@@ -1,0 +1,67 @@
+﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
+@model List<CRMSystem.Web.Models.Tasks.TaskViewModel>
+
+@{
+    ViewData["Title"] = "Tarefas";
+    var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+}
+
+<h1>Tarefas</h1>
+
+@if (TempData["Error"] != null)
+{
+    <p>@TempData["Error"]</p>
+}
+
+@if (TempData["Success"] != null)
+{
+    <p>@TempData["Success"]</p>
+}
+
+<p><a asp-action="Create">Nova tarefa</a></p>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Título</th>
+            <th>Prazo</th>
+            <th>Responsável</th>
+            <th>Empresa</th>
+            <th>Oportunidade</th>
+            <th>Concluída</th>
+            <th>Ações</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var t in Model ?? new List<CRMSystem.Web.Models.Tasks.TaskViewModel>())
+        {
+            var canEdit = User.IsInRole("Gestor") || t.AssignedToId.ToString() == currentUserId;
+            <tr>
+                <td><a asp-action="Details" asp-route-id="@t.TaskItemId">@t.Title</a></td>
+                <td>@t.DueDate.ToString("dd/MM/yyyy")</td>
+                <td>@t.AssignedToName</td>
+                <td>@t.CompanyName</td>
+                <td>@t.OpportunityTitle</td>
+                <td>@(t.IsCompleted ? "Sim" : "Não")</td>
+                <td>
+                    @if (canEdit)
+                    {
+                        <a asp-action="Edit" asp-route-id="@t.TaskItemId">Editar</a>
+                        @if (!t.IsCompleted)
+                        {
+                            <form asp-action="Complete" asp-route-id="@t.TaskItemId" method="post" style="display:inline">
+                                <button type="submit">Concluir</button>
+                            </form>
+                        }
+                    }
+                    @if (User.IsInRole("Gestor"))
+                    {
+                        <form asp-action="Delete" asp-route-id="@t.TaskItemId" method="post" style="display:inline" onsubmit="return confirm('Apagar esta tarefa?');">
+                            <button type="submit">Apagar</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

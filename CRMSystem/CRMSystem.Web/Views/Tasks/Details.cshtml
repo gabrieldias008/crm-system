@@ -1,0 +1,82 @@
+﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
+@model CRMSystem.Web.Models.Tasks.TaskViewModel
+
+@{
+    ViewData["Title"] = Model.Title;
+    var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    var canEdit = User.IsInRole("Gestor") || Model.AssignedToId.ToString() == currentUserId;
+}
+
+<h1>@Model.Title</h1>
+
+@if (TempData["Error"] != null)
+{
+    <p>@TempData["Error"]</p>
+}
+
+@if (TempData["Success"] != null)
+{
+    <p>@TempData["Success"]</p>
+}
+
+<dl>
+    <dt>Descrição</dt>
+    <dd>@Model.Description</dd>
+
+    <dt>Prazo</dt>
+    <dd>@Model.DueDate.ToString("dd/MM/yyyy")</dd>
+
+    <dt>Responsável</dt>
+    <dd>@Model.AssignedToName</dd>
+
+    <dt>Empresa</dt>
+    <dd>
+        @if (Model.CompanyId != null)
+        {
+            <a asp-controller="Companies" asp-action="Details" asp-route-id="@Model.CompanyId">@Model.CompanyName</a>
+        }
+        else
+        {
+            <span>-</span>
+        }
+    </dd>
+
+    <dt>Oportunidade</dt>
+    <dd>
+        @if (Model.OpportunityId != null)
+        {
+            <a asp-controller="Opportunities" asp-action="Details" asp-route-id="@Model.OpportunityId">@Model.OpportunityTitle</a>
+        }
+        else
+        {
+            <span>-</span>
+        }
+    </dd>
+
+    <dt>Concluída</dt>
+    <dd>@(Model.IsCompleted ? "Sim" : "Não")</dd>
+
+    <dt>Concluída em</dt>
+    <dd>@(Model.CompletedAt?.ToString("dd/MM/yyyy HH:mm") ?? "-")</dd>
+
+    <dt>Criada em</dt>
+    <dd>@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</dd>
+</dl>
+
+@if (canEdit)
+{
+    <a asp-action="Edit" asp-route-id="@Model.TaskItemId">Editar</a>
+    @if (!Model.IsCompleted)
+    {
+        <form asp-action="Complete" asp-route-id="@Model.TaskItemId" method="post" style="display:inline">
+            <button type="submit">Concluir</button>
+        </form>
+    }
+}
+@if (User.IsInRole("Gestor"))
+{
+    <form asp-action="Delete" asp-route-id="@Model.TaskItemId" method="post" style="display:inline" onsubmit="return confirm('Apagar esta tarefa?');">
+        <button type="submit">Apagar</button>
+    </form>
+}
+<p><a asp-action="Index">Voltar à lista</a></p>

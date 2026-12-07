@@ -1,0 +1,64 @@
+﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
+@model CRMSystem.Web.Models.Tasks.TaskCreateViewModel
+
+@{
+    ViewData["Title"] = "Nova tarefa";
+}
+
+<h1>Nova tarefa</h1>
+
+<form asp-action="Create" method="post">
+    <div asp-validation-summary="All"></div>
+
+    <p>
+        <label asp-for="Title">Título</label><br />
+        <input asp-for="Title" />
+        <span asp-validation-for="Title"></span>
+    </p>
+
+    <p>
+        <label asp-for="Description">Descrição</label><br />
+        <textarea asp-for="Description" rows="4" cols="40"></textarea>
+        <span asp-validation-for="Description"></span>
+    </p>
+
+    <p>
+        <label asp-for="DueDate">Prazo</label><br />
+        <input asp-for="DueDate" type="date" value="@Model.DueDate.ToString("yyyy-MM-dd")" />
+        <span asp-validation-for="DueDate"></span>
+    </p>
+
+    @if (User.IsInRole("Gestor"))
+    {
+        <p>
+            <label asp-for="AssignedToId">Responsável</label><br />
+            <select asp-for="AssignedToId" asp-items="(SelectList)ViewBag.Users"></select>
+            <span asp-validation-for="AssignedToId"></span>
+        </p>
+    }
+    else
+    {
+        <input type="hidden" asp-for="AssignedToId" />
+    }
+
+    <p>
+        <label asp-for="CompanyId">Empresa (opcional)</label><br />
+        <select asp-for="CompanyId" asp-items="(SelectList)ViewBag.Companies">
+            <option value="">-- Sem empresa --</option>
+        </select>
+        <span asp-validation-for="CompanyId"></span>
+    </p>
+
+    <p>
+        <label asp-for="OpportunityId">Oportunidade (opcional, tem de ser da empresa escolhida)</label><br />
+        <select asp-for="OpportunityId" asp-items="(SelectList)ViewBag.Opportunities">
+            <option value="">-- Sem oportunidade --</option>
+        </select>
+        <span asp-validation-for="OpportunityId"></span>
+    </p>
+
+    <p>
+        <button type="submit">Guardar</button>
+        <a asp-action="Index">Cancelar</a>
+    </p>
+</form>

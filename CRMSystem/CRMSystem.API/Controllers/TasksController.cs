@@ -74,6 +74,13 @@ namespace CRMSystem.Api.Controllers
         [HttpPost]
         public async Task<ActionResult<TaskResponseDto>> AddTask(TaskCreateDto taskDto)
         {
+            // Só um Gestor atribui tarefas a outros utilizadores
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            if (taskDto.AssignedToId != userId && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
+            }
+
             var assignementValid = await _context.Users
                 .AnyAsync(u => u.UserId == taskDto.AssignedToId && u.IsActive);
 
@@ -165,6 +172,12 @@ namespace CRMSystem.Api.Controllers
             // Só o responsável ou um Gestor edita
             var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
             if (task.AssignedToId != userId && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
+            }
+
+            // Só um Gestor muda o responsável da tarefa
+            if (taskDto.AssignedToId != task.AssignedToId && !User.IsInRole("Gestor"))
             {
                 return Forbid();
             }
