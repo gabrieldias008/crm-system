@@ -1,0 +1,59 @@
+﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
+@model CRMSystem.Web.Models.Contacts.ContactEditViewModel
+
+@{
+    ViewData["Title"] = "Editar contacto";
+}
+
+<h1>Editar contacto</h1>
+
+<form asp-action="Edit" asp-route-id="@Context.Request.RouteValues["id"]" method="post">
+    <div asp-validation-summary="All"></div>
+
+    <p>
+        <label asp-for="FullName">Nome</label><br />
+        <input asp-for="FullName" />
+        <span asp-validation-for="FullName"></span>
+    </p>
+
+    <p>
+        <label asp-for="JobTitle">Cargo</label><br />
+        <input asp-for="JobTitle" />
+        <span asp-validation-for="JobTitle"></span>
+    </p>
+
+    <p>
+        <label asp-for="Email"></label><br />
+        <input asp-for="Email" />
+        <span asp-validation-for="Email"></span>
+    </p>
+
+    <p>
+        <label asp-for="PhoneNumber">Telefone</label><br />
+        <input asp-for="PhoneNumber" />
+        <span asp-validation-for="PhoneNumber"></span>
+    </p>
+
+    <p>
+        <label asp-for="IsPrimary">Contacto principal</label>
+        <input asp-for="IsPrimary" />
+    </p>
+
+    @if (User.IsInRole("Gestor"))
+    {
+        <p>
+            <label asp-for="IsActive">Ativo</label>
+            <input asp-for="IsActive" />
+        </p>
+    }
+    else
+    {
+        @* Comercial não altera o estado: preserva o valor atual para a API não o ler como alteração *@
+        <input type="hidden" asp-for="IsActive" />
+    }
+
+    <p>
+        <button type="submit">Guardar</button>
+        <a asp-action="Index">Cancelar</a>
+    </p>
+</form>

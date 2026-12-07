@@ -1,0 +1,36 @@
+﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
+@model CRMSystem.Web.Models.Contacts.ContactViewModel
+
+@{
+    ViewData["Title"] = "Detalhe do contacto";
+}
+
+<h1>@Model.FullName</h1>
+
+<dl>
+    <dt>Empresa</dt>
+    <dd><a asp-controller="Companies" asp-action="Details" asp-route-id="@Model.CompanyId">@Model.CompanyName</a></dd>
+
+    <dt>Cargo</dt>
+    <dd>@Model.JobTitle</dd>
+
+    <dt>Email</dt>
+    <dd>@Model.Email</dd>
+
+    <dt>Telefone</dt>
+    <dd>@Model.PhoneNumber</dd>
+
+    <dt>Contacto principal</dt>
+    <dd>@(Model.IsPrimary ? "Sim" : "Não")</dd>
+
+    <dt>Estado</dt>
+    <dd>@(Model.IsActive ? "Ativo" : "Inativo")</dd>
+
+    <dt>Criado em</dt>
+    <dd>@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</dd>
+</dl>
+
+<p>
+    <a asp-action="Edit" asp-route-id="@Model.ContactId">Editar</a> |
+    <a asp-action="Index">Voltar</a>
+</p>

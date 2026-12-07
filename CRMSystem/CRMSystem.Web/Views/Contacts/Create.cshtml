@@ -1,0 +1,54 @@
+﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
+@model CRMSystem.Web.Models.Contacts.ContactCreateViewModel
+
+@{
+    ViewData["Title"] = "Novo contacto";
+}
+
+<h1>Novo contacto</h1>
+
+<form asp-action="Create" method="post">
+    <div asp-validation-summary="All"></div>
+
+    <p>
+        <label asp-for="CompanyId">Empresa</label><br />
+        <select asp-for="CompanyId" asp-items="ViewBag.Companies">
+            <option value="">-- Selecionar --</option>
+        </select>
+        <span asp-validation-for="CompanyId"></span>
+    </p>
+
+    <p>
+        <label asp-for="FullName">Nome</label><br />
+        <input asp-for="FullName" />
+        <span asp-validation-for="FullName"></span>
+    </p>
+
+    <p>
+        <label asp-for="JobTitle">Cargo</label><br />
+        <input asp-for="JobTitle" />
+        <span asp-validation-for="JobTitle"></span>
+    </p>
+
+    <p>
+        <label asp-for="Email"></label><br />
+        <input asp-for="Email" />
+        <span asp-validation-for="Email"></span>
+    </p>
+
+    <p>
+        <label asp-for="PhoneNumber">Telefone</label><br />
+        <input asp-for="PhoneNumber" />
+        <span asp-validation-for="PhoneNumber"></span>
+    </p>
+
+    <p>
+        <label asp-for="IsPrimary">Contacto principal</label>
+        <input asp-for="IsPrimary" />
+    </p>
+
+    <p>
+        <button type="submit">Guardar</button>
+        <a asp-action="Index">Cancelar</a>
+    </p>
+</form>

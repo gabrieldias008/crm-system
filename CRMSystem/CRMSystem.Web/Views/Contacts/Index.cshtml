@@ -1,0 +1,62 @@
+﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
+@model List<CRMSystem.Web.Models.Contacts.ContactViewModel>
+
+@{
+    ViewData["Title"] = "Contactos";
+    var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+}
+
+<h1>Contactos</h1>
+
+@if (TempData["Error"] != null)
+{
+    <p>@TempData["Error"]</p>
+}
+
+@if (TempData["Success"] != null)
+{
+    <p>@TempData["Success"]</p>
+}
+
+<p><a asp-action="Create">Novo contacto</a></p>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Nome</th>
+            <th>Empresa</th>
+            <th>Cargo</th>
+            <th>Email</th>
+            <th>Telefone</th>
+            <th>Principal</th>
+            <th>Ativo</th>
+            <th>Ações</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var contact in Model)
+        {
+            <tr>
+                <td><a asp-action="Details" asp-route-id="@contact.ContactId">@contact.FullName</a></td>
+                <td>@contact.CompanyName</td>
+                <td>@contact.JobTitle</td>
+                <td>@contact.Email</td>
+                <td>@contact.PhoneNumber</td>
+                <td>@(contact.IsPrimary ? "Sim" : "Não")</td>
+                <td>@(contact.IsActive ? "Sim" : "Não")</td>
+                <td>
+                    @if (User.IsInRole("Gestor") || contact.CompanyOwnerId.ToString() == currentUserId)
+                    {
+                        <a asp-action="Edit" asp-route-id="@contact.ContactId">Editar</a>
+                    }
+                    @if (User.IsInRole("Gestor") && contact.IsActive)
+                    {
+                        <form asp-action="Deactivate" asp-route-id="@contact.ContactId" method="post" style="display:inline">
+                            <button type="submit">Desativar</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
