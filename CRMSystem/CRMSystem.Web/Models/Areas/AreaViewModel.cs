@@ -1,8 +1,6 @@
-﻿using System.ComponentModel.DataAnnotations;
-
-namespace CRMSystem.Api.DTOs
+﻿namespace CRMSystem.Web.Models.Areas
 {
-    public class AreaResponseDto
+    public class AreaViewModel
     {
         public int AreaId { get; set; }
         public string AreaName { get; set; } = string.Empty;

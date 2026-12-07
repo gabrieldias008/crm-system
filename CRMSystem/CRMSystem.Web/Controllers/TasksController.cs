@@ -1,7 +1,7 @@
-﻿using CRMSystem.Web.Models;
-using CRMSystem.Web.Models.Companies;
+﻿using CRMSystem.Web.Models.Companies;
 using CRMSystem.Web.Models.Opportunities;
 using CRMSystem.Web.Models.Tasks;
+using CRMSystem.Web.Models.Users;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;

@@ -1,4 +1,4 @@
-﻿namespace CRMSystem.Api.DTOs
+﻿namespace CRMSystem.Api.DTOs.Stages
 {
     public class StageResponseDto
     {

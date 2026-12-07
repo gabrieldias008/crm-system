@@ -1,4 +1,4 @@
-﻿namespace CRMSystem.Web.Models
+﻿namespace CRMSystem.Web.Models.Users
 {
     public class UserViewModel
     {

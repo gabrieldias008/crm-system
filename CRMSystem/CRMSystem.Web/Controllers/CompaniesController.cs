@@ -1,4 +1,4 @@
-﻿using CRMSystem.Web.Models;
+﻿using CRMSystem.Web.Models.Areas;
 using CRMSystem.Web.Models.Companies;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;

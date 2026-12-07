@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace CRMSystem.Api.DTOs
+namespace CRMSystem.Api.DTOs.InteractionTypes
 {
     public class InteractionTypeResponseDto
     {
