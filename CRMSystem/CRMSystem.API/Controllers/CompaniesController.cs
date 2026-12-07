@@ -39,6 +39,7 @@ namespace CRMSystem.Api.Controllers
             {
                 CompanyId = c.CompanyId,
                 CompanyName = c.CompanyName,
+                OwnerId = c.OwnerId,
                 OwnerName = c.Owner.FullName,
                 AreaName = c.Area.AreaName,
                 CreatedAt = c.CreatedAt,
@@ -109,6 +110,7 @@ namespace CRMSystem.Api.Controllers
                 {
                     CompanyId = c.CompanyId,
                     CompanyName = c.CompanyName,
+                    OwnerId = c.OwnerId,
                     OwnerName = c.Owner.FullName,
                     AreaName = c.Area.AreaName,
                     CreatedAt = c.CreatedAt,
@@ -133,6 +135,7 @@ namespace CRMSystem.Api.Controllers
                 {
                     CompanyId = c.CompanyId,
                     CompanyName = c.CompanyName,
+                    OwnerId = c.OwnerId,
                     OwnerName = c.Owner.FullName,
                     AreaName = c.Area.AreaName,
                     CreatedAt = c.CreatedAt,
@@ -203,6 +206,7 @@ namespace CRMSystem.Api.Controllers
                 {
                     CompanyId = c.CompanyId,
                     CompanyName = c.CompanyName,
+                    OwnerId = c.OwnerId,
                     OwnerName = c.Owner.FullName,
                     AreaName = c.Area.AreaName,
                     CreatedAt = c.CreatedAt,
