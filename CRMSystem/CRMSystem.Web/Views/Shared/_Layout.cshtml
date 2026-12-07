@@ -1,79 +1,99 @@
-﻿<!DOCTYPE html>
-<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
-<html lang="en">
+﻿@using System.Security.Claims
+@{
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var userRole = User.FindFirst(ClaimTypes.Role)?.Value;
+
+    var navItems = new (string Controller, string Text)[]
+    {
+        ("Dashboard", "Dashboard"),
+        ("Companies", "Empresas"),
+        ("Contacts", "Contactos"),
+        ("Opportunities", "Oportunidades"),
+        ("Tasks", "Tarefas")
+    };
+}
+<!DOCTYPE html>
+<html lang="pt-PT">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - CRMSystem.Web</title>
-    <script type="importmap"></script>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <title>@ViewData["Title"] - CRM System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/CRMSystem.Web.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">CRMSystem.Web</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
+    <a class="skip-link" href="#conteudo">Saltar para o conteúdo</a>
+
+    <header class="topbar" data-topbar>
+        <div class="container topbar__inner">
+            <a class="brand" asp-controller="@(isAuthenticated ? "Dashboard" : "Account")" asp-action="@(isAuthenticated ? "Index" : "Login")">
+                <span class="brand__mark" aria-hidden="true">C</span>
+                <span>CRM System</span>
+            </a>
+
+            @if (isAuthenticated)
+            {
+                <button type="button" class="btn btn-secondary btn-icon nav-toggle" data-nav-toggle
+                        aria-controls="menu-principal" aria-expanded="false" aria-label="Abrir menu">
+                    <span class="nav-toggle__bars" aria-hidden="true"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
 
-                        @* Só com sessão iniciada: ligações para as áreas da aplicação *@
-                        @if (User.Identity?.IsAuthenticated == true)
+                <div class="topbar__menu" id="menu-principal">
+                    <nav aria-label="Navegação principal" class="nav-wrap">
+                        <ul class="nav">
+                            @foreach (var item in navItems)
+                            {
+                                var isActive = string.Equals(currentController, item.Controller, StringComparison.OrdinalIgnoreCase);
+                                <li>
+                                    <a class="nav__link @(isActive ? "is-active" : null)"
+                                       aria-current="@(isActive ? "page" : null)"
+                                       asp-controller="@item.Controller" asp-action="Index">@item.Text</a>
+                                </li>
+                            }
+                        </ul>
+                    </nav>
+
+                    @* Logout em POST: o tag helper gera o token anti-CSRF *@
+                    <form asp-controller="Account" asp-action="Logout" method="post" class="user-menu">
+                        <span class="user-menu__name">@User.Identity!.Name</span>
+                        @if (!string.IsNullOrEmpty(userRole))
                         {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Companies" asp-action="Index">Empresas</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Contacts" asp-action="Index">Contactos</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Opportunities" asp-action="Index">Oportunidades</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Tasks" asp-action="Index">Tarefas</a>
-                            </li>
+                            <span class="pill pill--gray">@userRole</span>
                         }
-                    </ul>
-
-                    @* Só aparece quando há sessão: mostra o nome e o botão de logout (POST) *@
-                    @if (User.Identity?.IsAuthenticated == true)
-                    {
-                        <form asp-controller="Account" asp-action="Logout" method="post" class="d-flex align-items-center gap-2">
-                            <span>@User.Identity.Name</span>
-                            <button type="submit" class="btn btn-outline-secondary btn-sm">Sair</button>
-                        </form>
-                    }
+                        <button type="submit" class="btn btn-secondary btn-sm">Sair</button>
+                    </form>
                 </div>
-            </div>
-        </nav>
+            }
+        </div>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - CRMSystem.Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <main role="main" id="conteudo" class="container app-main" tabindex="-1">
+        @RenderBody()
+
+        @* Só aparece quando o <main> tem a classe is-loading *@
+        <div class="page-skeleton" aria-hidden="true">
+            <span class="skeleton skeleton--title"></span>
+            <div class="table-wrap">
+                <span class="skeleton skeleton--row"></span>
+                <span class="skeleton skeleton--row"></span>
+                <span class="skeleton skeleton--row"></span>
+                <span class="skeleton skeleton--row"></span>
+                <span class="skeleton skeleton--row"></span>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container footer__inner">
+            &copy; 2026 CRM System
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
