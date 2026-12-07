@@ -1,0 +1,145 @@
+﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
+@model CRMSystem.Web.Models.Dashboard.DashboardViewModel
+
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<h1>Dashboard</h1>
+
+<h2>Indicadores</h2>
+<table class="table">
+    <tr>
+        <th>Em aberto</th>
+        <th>Ganho</th>
+        <th>Conversão</th>
+        <th>Tarefas em atraso</th>
+    </tr>
+    <tr>
+        <td>@Model.Kpis.OpenAmount.ToString("N2") €</td>
+        <td>@Model.Kpis.WonAmount.ToString("N2") €</td>
+        <td>@Model.Kpis.ConversionRate.ToString("N2") %</td>
+        <td>@Model.Kpis.OverdueTasks</td>
+    </tr>
+</table>
+
+<h2>Pipeline</h2>
+@if (Model.Pipeline.Count == 0)
+{
+    <p>Sem oportunidades.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr><th>Fase</th><th>Nº</th><th>Total</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var s in Model.Pipeline)
+            {
+                <tr>
+                    <td>@s.StageName</td>
+                    <td>@s.Count</td>
+                    <td>@s.TotalAmount.ToString("N2") €</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<h2>A fechar em breve</h2>
+@if (Model.ClosingSoon.Count == 0)
+{
+    <p>Sem oportunidades com data de fecho.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr><th>Oportunidade</th><th>Empresa</th><th>Fase</th><th>Valor</th><th>Fecho previsto</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var o in Model.ClosingSoon)
+            {
+                <tr>
+                    <td><a asp-controller="Opportunities" asp-action="Details" asp-route-id="@o.OpportunityId">@o.Title</a></td>
+                    <td>@o.CompanyName</td>
+                    <td>@o.StageName</td>
+                    <td>@o.Amount.ToString("N2") €</td>
+                    <td>@o.ExpectedCloseDate?.ToString("dd/MM/yyyy")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<h2>As minhas tarefas</h2>
+@if (Model.MyTasks.Count == 0)
+{
+    <p>Sem tarefas pendentes.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr><th>Tarefa</th><th>Prazo</th><th>Empresa</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var t in Model.MyTasks)
+            {
+                <tr>
+                    <td><a asp-controller="Tasks" asp-action="Details" asp-route-id="@t.TaskItemId">@t.Title</a></td>
+                    <td>@t.DueDate.ToString("dd/MM/yyyy")</td>
+                    <td>@t.CompanyName</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<h2>Atividade recente</h2>
+@if (Model.RecentActivity.Count == 0)
+{
+    <p>Sem interações.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr><th>Data</th><th>Tipo</th><th>Empresa</th><th>Utilizador</th><th>Resumo</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var i in Model.RecentActivity)
+            {
+                <tr>
+                    <td>@i.OccurredAt.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>@i.InteractionTypeName</td>
+                    <td>@i.CompanyName</td>
+                    <td>@i.UserName</td>
+                    <td>@i.Summary</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (Model.ByUser != null)
+{
+    <h2>Desempenho por utilizador</h2>
+    <table class="table">
+        <thead>
+            <tr><th>Utilizador</th><th>Em aberto</th><th>Ganhas</th><th>Valor ganho</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var u in Model.ByUser)
+            {
+                <tr>
+                    <td>@u.UserName</td>
+                    <td>@u.OpenOpportunities</td>
+                    <td>@u.WonOpportunities</td>
+                    <td>@u.WonAmount.ToString("N2") €</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
