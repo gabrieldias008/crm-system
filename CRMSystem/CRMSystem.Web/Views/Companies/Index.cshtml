@@ -3,9 +3,23 @@
 
 @{
     ViewData["Title"] = "Empresas";
+    // Id do utilizador autenticado (claim NameIdentifier, guardado no login)
+    var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
 }
 
 <h1>Empresas</h1>
+
+@if (TempData["Error"] != null)
+{
+    <p>@TempData["Error"]</p>
+}
+
+@if (TempData["Success"] != null)
+{
+    <p>@TempData["Success"]</p>
+}
+
+<p><a asp-action="Create">Nova empresa</a></p>
 
 <table class="table">
     <thead>
@@ -16,18 +30,31 @@
             <th>Cidade</th>
             <th>Email</th>
             <th>Ativa</th>
+            <th>Ações</th>
         </tr>
     </thead>
     <tbody>
         @foreach (var company in Model)
         {
             <tr>
-                <td>@company.CompanyName</td>
+                <td><a asp-action="Details" asp-route-id="@company.CompanyId">@company.CompanyName</a></td>
                 <td>@company.OwnerName</td>
                 <td>@company.AreaName</td>
                 <td>@company.City</td>
                 <td>@company.Email</td>
                 <td>@(company.IsActive ? "Sim" : "Não")</td>
+                <td>
+                    @if (User.IsInRole("Gestor") || company.OwnerId.ToString() == currentUserId)
+                    {
+                        <a asp-action="Edit" asp-route-id="@company.CompanyId">Editar</a>
+                    }
+                    @if (User.IsInRole("Gestor") && company.IsActive)
+                    {
+                        <form asp-action="Deactivate" asp-route-id="@company.CompanyId" method="post" style="display:inline">
+                            <button type="submit">Desativar</button>
+                        </form>
+                    }
+                </td>
             </tr>
         }
     </tbody>

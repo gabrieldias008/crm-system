@@ -1,0 +1,73 @@
+﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
+@model CRMSystem.Web.Models.Companies.CompanyCreateViewModel
+
+@{
+    ViewData["Title"] = "Nova empresa";
+}
+
+<h1>Nova empresa</h1>
+
+<form asp-action="Create" method="post">
+    <div asp-validation-summary="All"></div>
+
+    <p>
+        <label asp-for="CompanyName"></label><br />
+        <input asp-for="CompanyName" />
+        <span asp-validation-for="CompanyName"></span>
+    </p>
+
+    <p>
+        <label asp-for="AreaId">Área</label><br />
+        <select asp-for="AreaId" asp-items="ViewBag.Areas">
+            <option value="">-- Selecionar --</option>
+        </select>
+        <span asp-validation-for="AreaId"></span>
+    </p>
+
+    <p>
+        <label asp-for="StreetAddress"></label><br />
+        <input asp-for="StreetAddress" />
+        <span asp-validation-for="StreetAddress"></span>
+    </p>
+
+    <p>
+        <label asp-for="PostalCode"></label><br />
+        <input asp-for="PostalCode" />
+        <span asp-validation-for="PostalCode"></span>
+    </p>
+
+    <p>
+        <label asp-for="City"></label><br />
+        <input asp-for="City" />
+        <span asp-validation-for="City"></span>
+    </p>
+
+    <p>
+        <label asp-for="Country"></label><br />
+        <input asp-for="Country" />
+        <span asp-validation-for="Country"></span>
+    </p>
+
+    <p>
+        <label asp-for="PhoneNumber"></label><br />
+        <input asp-for="PhoneNumber" />
+        <span asp-validation-for="PhoneNumber"></span>
+    </p>
+
+    <p>
+        <label asp-for="Email"></label><br />
+        <input asp-for="Email" />
+        <span asp-validation-for="Email"></span>
+    </p>
+
+    <p>
+        <label asp-for="Website"></label><br />
+        <input asp-for="Website" />
+        <span asp-validation-for="Website"></span>
+    </p>
+
+    <p>
+        <button type="submit">Guardar</button>
+        <a asp-action="Index">Cancelar</a>
+    </p>
+</form>
