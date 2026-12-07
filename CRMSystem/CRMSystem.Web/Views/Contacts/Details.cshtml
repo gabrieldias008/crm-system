@@ -1,36 +1,67 @@
-﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
 @model CRMSystem.Web.Models.Contacts.ContactViewModel
 
 @{
-    ViewData["Title"] = "Detalhe do contacto";
+    ViewData["Title"] = Model.FullName;
+    ViewData["Breadcrumbs"] = new (string Text, string? Href)[]
+    {
+        ("Contactos", Url.Action("Index")),
+        (Model.FullName, null)
+    };
+    var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+    var canEdit = User.IsInRole("Gestor") || Model.CompanyOwnerId.ToString() == currentUserId;
 }
 
-<h1>@Model.FullName</h1>
+@section PageActions {
+    @if (canEdit)
+    {
+        <a class="btn btn-secondary" asp-action="Edit" asp-route-id="@Model.ContactId">Editar contacto</a>
+    }
+    @if (User.IsInRole("Gestor") && Model.IsActive)
+    {
+        <form asp-action="Deactivate" asp-route-id="@Model.ContactId" method="post"
+              data-confirm="Desativar este contacto? Deixa de aparecer nas listas, mas pode ser reativado.">
+            <button type="submit" class="btn btn-danger" data-loading-text="A desativar...">Desativar</button>
+        </form>
+    }
+}
 
-<dl>
-    <dt>Empresa</dt>
-    <dd><a asp-controller="Companies" asp-action="Details" asp-route-id="@Model.CompanyId">@Model.CompanyName</a></dd>
+<section class="card">
+    <div class="card__header">
+        <h2>Dados do contacto</h2>
+        <div class="actions">
+            @if (Model.IsPrimary)
+            {
+                <partial name="_StatusPill" model='("Contacto principal", "info")' />
+            }
+            <partial name="_StatusPill" model='Model.IsActive ? ("Ativo", "success") : ("Inativo", "error")' />
+        </div>
+    </div>
+    <dl class="detail-list">
+        <dt>Empresa</dt>
+        <dd><a asp-controller="Companies" asp-action="Details" asp-route-id="@Model.CompanyId">@Model.CompanyName</a></dd>
 
-    <dt>Cargo</dt>
-    <dd>@Model.JobTitle</dd>
+        <dt>Cargo</dt>
+        <dd>@(Model.JobTitle ?? "-")</dd>
 
-    <dt>Email</dt>
-    <dd>@Model.Email</dd>
+        <dt>Email</dt>
+        <dd>
+            @if (Model.Email != null)
+            {
+                <a href="mailto:@Model.Email">@Model.Email</a>
+            }
+            else
+            {
+                <span>-</span>
+            }
+        </dd>
 
-    <dt>Telefone</dt>
-    <dd>@Model.PhoneNumber</dd>
+        <dt>Telefone</dt>
+        <dd>@(Model.PhoneNumber ?? "-")</dd>
 
-    <dt>Contacto principal</dt>
-    <dd>@(Model.IsPrimary ? "Sim" : "Não")</dd>
+        <dt>Contacto principal</dt>
+        <dd>@(Model.IsPrimary ? "Sim" : "Não")</dd>
 
-    <dt>Estado</dt>
-    <dd>@(Model.IsActive ? "Ativo" : "Inativo")</dd>
-
-    <dt>Criado em</dt>
-    <dd>@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</dd>
-</dl>
-
-<p>
-    <a asp-action="Edit" asp-route-id="@Model.ContactId">Editar</a> |
-    <a asp-action="Index">Voltar</a>
-</p>
+        <dt>Criado em</dt>
+        <dd>@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</dd>
+    </dl>
+</section>

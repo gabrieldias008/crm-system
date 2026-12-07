@@ -1,8 +1,12 @@
-﻿@using System.Security.Claims
-@{
+﻿@{
     var isAuthenticated = User.Identity?.IsAuthenticated == true;
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
     var userRole = User.FindFirst(ClaimTypes.Role)?.Value;
+
+    // Cabeçalho de página: cada View define o título, breadcrumbs e subtítulo em ViewData
+    var hideHeader = ViewData["HideHeader"] as bool? == true;
+    var breadcrumbs = ViewData["Breadcrumbs"] as IEnumerable<(string Text, string? Href)>;
+    var subtitle = ViewData["Subtitle"] as string;
 
     var navItems = new (string Controller, string Text)[]
     {
@@ -25,7 +29,7 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/CRMSystem.Web.styles.css" asp-append-version="true" />
 </head>
-<body>
+<body class="@ViewData["BodyClass"]">
     <a class="skip-link" href="#conteudo">Saltar para o conteúdo</a>
 
     <header class="topbar" data-topbar>
@@ -64,7 +68,7 @@
                         {
                             <span class="pill pill--gray">@userRole</span>
                         }
-                        <button type="submit" class="btn btn-secondary btn-sm">Sair</button>
+                        <button type="submit" class="btn btn-secondary btn-sm" data-loading-text="A sair...">Sair</button>
                     </form>
                 </div>
             }
@@ -72,6 +76,29 @@
     </header>
 
     <main role="main" id="conteudo" class="container app-main" tabindex="-1">
+        <partial name="_Alerts" />
+
+        @if (!hideHeader)
+        {
+            <div class="page-header">
+                <div>
+                    @if (breadcrumbs != null)
+                    {
+                        <partial name="_Breadcrumbs" model="breadcrumbs" />
+                    }
+                    <h1>@ViewData["Title"]</h1>
+                    @if (subtitle != null)
+                    {
+                        <p class="page-header__subtitle">@subtitle</p>
+                    }
+                </div>
+                @if (IsSectionDefined("PageActions"))
+                {
+                    <div class="actions">@RenderSection("PageActions")</div>
+                }
+            </div>
+        }
+
         @RenderBody()
 
         @* Só aparece quando o <main> tem a classe is-loading *@

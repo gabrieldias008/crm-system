@@ -1,74 +1,105 @@
-﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
 @model CRMSystem.Web.Models.Opportunities.OpportunityViewModel
 
 @{
     ViewData["Title"] = Model.Title;
-    var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    ViewData["Breadcrumbs"] = new (string Text, string? Href)[]
+    {
+        ("Oportunidades", Url.Action("Index")),
+        (Model.Title, null)
+    };
+    var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
     var canEdit = User.IsInRole("Gestor") || Model.OwnerId.ToString() == currentUserId;
+    var pt = CultureInfo.GetCultureInfo("pt-PT");
 }
 
-<h1>@Model.Title</h1>
-
-@if (TempData["Error"] != null)
-{
-    <p>@TempData["Error"]</p>
+@section PageActions {
+    @if (canEdit)
+    {
+        <a class="btn btn-secondary" asp-action="Edit" asp-route-id="@Model.OpportunityId">Editar oportunidade</a>
+    }
+    @if (User.IsInRole("Gestor") && Model.IsActive)
+    {
+        <form asp-action="Deactivate" asp-route-id="@Model.OpportunityId" method="post"
+              data-confirm="Desativar esta oportunidade? Deixa de aparecer nas listas, mas pode ser reativada.">
+            <button type="submit" class="btn btn-danger" data-loading-text="A desativar...">Desativar</button>
+        </form>
+    }
 }
 
-@if (TempData["Success"] != null)
-{
-    <p>@TempData["Success"]</p>
-}
+<div class="grid grid--2">
+    <section class="card">
+        <div class="card__header">
+            <h2>Dados da oportunidade</h2>
+            <div class="actions">
+                <partial name="_StagePill" model="Model.StageName" />
+                <partial name="_StatusPill" model='Model.IsActive ? ("Ativa", "success") : ("Inativa", "error")' />
+            </div>
+        </div>
+        <dl class="detail-list">
+            <dt>Valor</dt>
+            <dd>@Model.Amount.ToString("N2", pt)&nbsp;€</dd>
 
-<dl>
-    <dt>Empresa</dt>
-    <dd><a asp-controller="Companies" asp-action="Details" asp-route-id="@Model.CompanyId">@Model.CompanyName</a></dd>
+            <dt>Empresa</dt>
+            <dd><a asp-controller="Companies" asp-action="Details" asp-route-id="@Model.CompanyId">@Model.CompanyName</a></dd>
 
-    <dt>Contacto</dt>
-    <dd>
-        @if (Model.ContactId != null)
+            <dt>Contacto</dt>
+            <dd>
+                @if (Model.ContactId != null)
+                {
+                    <a asp-controller="Contacts" asp-action="Details" asp-route-id="@Model.ContactId">@Model.ContactName</a>
+                }
+                else
+                {
+                    <span>-</span>
+                }
+            </dd>
+
+            <dt>Responsável</dt>
+            <dd>@Model.OwnerName</dd>
+
+            <dt>Fecho previsto</dt>
+            <dd>@(Model.ExpectedCloseDate?.ToString("dd/MM/yyyy") ?? "-")</dd>
+
+            @if (Model.ClosedAt != null)
+            {
+                <dt>Fechada em</dt>
+                <dd>@Model.ClosedAt.Value.ToString("dd/MM/yyyy HH:mm")</dd>
+            }
+
+            <dt>Criada em</dt>
+            <dd>@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</dd>
+        </dl>
+    </section>
+
+    <div class="stack">
+        @if (canEdit)
         {
-            <a asp-controller="Contacts" asp-action="Details" asp-route-id="@Model.ContactId">@Model.ContactName</a>
+            <section class="card">
+                <div class="card__header">
+                    <h2>Mudar de fase</h2>
+                </div>
+                <form asp-action="ChangeStage" asp-route-id="@Model.OpportunityId" method="post" class="inline-form">
+                    <div class="form-field">
+                        <label for="stageId">Fase</label>
+                        <select id="stageId" name="stageId" asp-items="(SelectList)ViewBag.Stages"></select>
+                    </div>
+                    <button type="submit" class="btn btn-primary" data-loading-text="A atualizar...">Atualizar fase</button>
+                </form>
+            </section>
         }
-        else
-        {
-            <span>-</span>
-        }
-    </dd>
 
-    <dt>Responsável</dt>
-    <dd>@Model.OwnerName</dd>
-
-    <dt>Fase</dt>
-    <dd>@Model.StageName</dd>
-
-    <dt>Valor</dt>
-    <dd>@Model.Amount.ToString("N2") €</dd>
-
-    <dt>Fecho previsto</dt>
-    <dd>@(Model.ExpectedCloseDate?.ToString("dd/MM/yyyy") ?? "-")</dd>
-
-    <dt>Fechada em</dt>
-    <dd>@(Model.ClosedAt?.ToString("dd/MM/yyyy HH:mm") ?? "-")</dd>
-
-    <dt>Notas</dt>
-    <dd>@Model.Notes</dd>
-
-    <dt>Criada em</dt>
-    <dd>@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</dd>
-
-    <dt>Ativa</dt>
-    <dd>@(Model.IsActive ? "Sim" : "Não")</dd>
-</dl>
-
-@if (canEdit)
-{
-    <h2>Mudar de fase</h2>
-    <form asp-action="ChangeStage" asp-route-id="@Model.OpportunityId" method="post">
-        <select name="stageId" asp-items="(SelectList)ViewBag.Stages"></select>
-        <button type="submit">Atualizar fase</button>
-    </form>
-
-    <p><a asp-action="Edit" asp-route-id="@Model.OpportunityId">Editar</a></p>
-}
-
-<p><a asp-action="Index">Voltar à lista</a></p>
+        <section class="card">
+            <div class="card__header">
+                <h2>Notas</h2>
+            </div>
+            @if (string.IsNullOrWhiteSpace(Model.Notes))
+            {
+                <p class="text-muted">Sem notas.</p>
+            }
+            else
+            {
+                <p class="notes">@Model.Notes</p>
+            }
+        </section>
+    </div>
+</div>

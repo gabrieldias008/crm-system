@@ -1,82 +1,107 @@
-﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
 @model CRMSystem.Web.Models.Tasks.TaskViewModel
 
 @{
     ViewData["Title"] = Model.Title;
-    var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-    var canEdit = User.IsInRole("Gestor") || Model.AssignedToId.ToString() == currentUserId;
-}
-
-<h1>@Model.Title</h1>
-
-@if (TempData["Error"] != null)
-{
-    <p>@TempData["Error"]</p>
-}
-
-@if (TempData["Success"] != null)
-{
-    <p>@TempData["Success"]</p>
-}
-
-<dl>
-    <dt>Descrição</dt>
-    <dd>@Model.Description</dd>
-
-    <dt>Prazo</dt>
-    <dd>@Model.DueDate.ToString("dd/MM/yyyy")</dd>
-
-    <dt>Responsável</dt>
-    <dd>@Model.AssignedToName</dd>
-
-    <dt>Empresa</dt>
-    <dd>
-        @if (Model.CompanyId != null)
-        {
-            <a asp-controller="Companies" asp-action="Details" asp-route-id="@Model.CompanyId">@Model.CompanyName</a>
-        }
-        else
-        {
-            <span>-</span>
-        }
-    </dd>
-
-    <dt>Oportunidade</dt>
-    <dd>
-        @if (Model.OpportunityId != null)
-        {
-            <a asp-controller="Opportunities" asp-action="Details" asp-route-id="@Model.OpportunityId">@Model.OpportunityTitle</a>
-        }
-        else
-        {
-            <span>-</span>
-        }
-    </dd>
-
-    <dt>Concluída</dt>
-    <dd>@(Model.IsCompleted ? "Sim" : "Não")</dd>
-
-    <dt>Concluída em</dt>
-    <dd>@(Model.CompletedAt?.ToString("dd/MM/yyyy HH:mm") ?? "-")</dd>
-
-    <dt>Criada em</dt>
-    <dd>@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</dd>
-</dl>
-
-@if (canEdit)
-{
-    <a asp-action="Edit" asp-route-id="@Model.TaskItemId">Editar</a>
-    @if (!Model.IsCompleted)
+    ViewData["Breadcrumbs"] = new (string Text, string? Href)[]
     {
-        <form asp-action="Complete" asp-route-id="@Model.TaskItemId" method="post" style="display:inline">
-            <button type="submit">Concluir</button>
+        ("Tarefas", Url.Action("Index")),
+        (Model.Title, null)
+    };
+    var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+    var canEdit = User.IsInRole("Gestor") || Model.AssignedToId.ToString() == currentUserId;
+    var overdue = !Model.IsCompleted && Model.DueDate.Date < DateTime.Today;
+}
+
+@section PageActions {
+    @if (canEdit)
+    {
+        <a class="btn btn-secondary" asp-action="Edit" asp-route-id="@Model.TaskItemId">Editar tarefa</a>
+    }
+    @if (User.IsInRole("Gestor"))
+    {
+        <form asp-action="Delete" asp-route-id="@Model.TaskItemId" method="post"
+              data-confirm="Apagar esta tarefa? Esta ação não pode ser desfeita.">
+            <button type="submit" class="btn btn-danger" data-loading-text="A apagar...">Apagar</button>
+        </form>
+    }
+    @if (canEdit && !Model.IsCompleted)
+    {
+        <form asp-action="Complete" asp-route-id="@Model.TaskItemId" method="post">
+            <button type="submit" class="btn btn-primary" data-loading-text="A concluir...">Concluir tarefa</button>
         </form>
     }
 }
-@if (User.IsInRole("Gestor"))
-{
-    <form asp-action="Delete" asp-route-id="@Model.TaskItemId" method="post" style="display:inline" onsubmit="return confirm('Apagar esta tarefa?');">
-        <button type="submit">Apagar</button>
-    </form>
-}
-<p><a asp-action="Index">Voltar à lista</a></p>
+
+<div class="grid grid--2">
+    <section class="card">
+        <div class="card__header">
+            <h2>Dados da tarefa</h2>
+            @if (Model.IsCompleted)
+            {
+                <partial name="_StatusPill" model='("Concluída", "success")' />
+            }
+            else if (overdue)
+            {
+                <partial name="_StatusPill" model='("Em atraso", "error")' />
+            }
+            else
+            {
+                <partial name="_StatusPill" model='("Pendente", "gray")' />
+            }
+        </div>
+        <dl class="detail-list">
+            <dt>Prazo</dt>
+            <dd>@Model.DueDate.ToString("dd/MM/yyyy")</dd>
+
+            <dt>Responsável</dt>
+            <dd>@Model.AssignedToName</dd>
+
+            <dt>Empresa</dt>
+            <dd>
+                @if (Model.CompanyId != null)
+                {
+                    <a asp-controller="Companies" asp-action="Details" asp-route-id="@Model.CompanyId">@Model.CompanyName</a>
+                }
+                else
+                {
+                    <span>-</span>
+                }
+            </dd>
+
+            <dt>Oportunidade</dt>
+            <dd>
+                @if (Model.OpportunityId != null)
+                {
+                    <a asp-controller="Opportunities" asp-action="Details" asp-route-id="@Model.OpportunityId">@Model.OpportunityTitle</a>
+                }
+                else
+                {
+                    <span>-</span>
+                }
+            </dd>
+
+            @if (Model.CompletedAt != null)
+            {
+                <dt>Concluída em</dt>
+                <dd>@Model.CompletedAt.Value.ToString("dd/MM/yyyy HH:mm")</dd>
+            }
+
+            <dt>Criada em</dt>
+            <dd>@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</dd>
+        </dl>
+    </section>
+
+    <section class="card">
+        <div class="card__header">
+            <h2>Descrição</h2>
+        </div>
+        @if (string.IsNullOrWhiteSpace(Model.Description))
+        {
+            <p class="text-muted">Sem descrição.</p>
+        }
+        else
+        {
+            <p class="notes">@Model.Description</p>
+        }
+    </section>
+</div>

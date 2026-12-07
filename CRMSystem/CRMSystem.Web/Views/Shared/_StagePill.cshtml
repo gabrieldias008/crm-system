@@ -1,0 +1,15 @@
+@* Pill de fase da oportunidade, com a cor do mapeamento da spec (secção 5) *@
+@model string
+@{
+    var tone = Model switch
+    {
+        "Novo" => "info",
+        "Contactado" => "gray",
+        "Proposta" => "warning",
+        "Negociação" => "secondary",
+        "Ganho" => "success",
+        "Perdido" => "error",
+        _ => "gray"
+    };
+}
+<partial name="_StatusPill" model="(Model, tone)" />

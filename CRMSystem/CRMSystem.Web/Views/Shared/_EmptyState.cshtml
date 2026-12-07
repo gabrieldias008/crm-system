@@ -1,0 +1,9 @@
+@* Model: (mensagem, texto da ação, ligação da ação); a ação é opcional *@
+@model (string Message, string? ActionText, string? ActionHref)
+<div class="empty-state">
+    <p>@Model.Message</p>
+    @if (Model.ActionText != null && Model.ActionHref != null)
+    {
+        <a class="btn btn-secondary btn-sm" href="@Model.ActionHref">@Model.ActionText</a>
+    }
+</div>

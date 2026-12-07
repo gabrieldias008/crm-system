@@ -1,62 +1,71 @@
-﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
 @model List<CRMSystem.Web.Models.Contacts.ContactViewModel>
 
 @{
     ViewData["Title"] = "Contactos";
-    var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 }
 
-<h1>Contactos</h1>
+@section PageActions {
+    <a class="btn btn-primary" asp-action="Create">Novo contacto</a>
+}
 
-@if (TempData["Error"] != null)
+@if (Model.Count == 0)
 {
-    <p>@TempData["Error"]</p>
+    <div class="card">
+        <partial name="_EmptyState" model='("Ainda não há contactos registados.", "Criar o primeiro contacto", Url.Action("Create"))' />
+    </div>
 }
-
-@if (TempData["Success"] != null)
+else
 {
-    <p>@TempData["Success"]</p>
+    <div class="stack">
+        <div class="toolbar">
+            <partial name="_SearchBox" model='"tabela-contactos"' />
+        </div>
+
+        <div class="table-wrap">
+            <table class="table" id="tabela-contactos">
+                <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>Empresa</th>
+                        <th>Cargo</th>
+                        <th>Email</th>
+                        <th>Telefone</th>
+                        <th>Principal</th>
+                        <th>Estado</th>
+                        <th class="col-actions">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var contact in Model)
+                    {
+                        <tr>
+                            <td><a asp-action="Details" asp-route-id="@contact.ContactId">@contact.FullName</a></td>
+                            <td>@contact.CompanyName</td>
+                            <td>@contact.JobTitle</td>
+                            <td>@contact.Email</td>
+                            <td class="nowrap">@contact.PhoneNumber</td>
+                            <td><partial name="_StatusPill" model='contact.IsPrimary ? ("Sim", "info") : ("Não", "gray")' /></td>
+                            <td><partial name="_StatusPill" model='contact.IsActive ? ("Ativo", "success") : ("Inativo", "error")' /></td>
+                            <td class="col-actions">
+                                <div class="actions">
+                                    @if (User.IsInRole("Gestor") || contact.CompanyOwnerId.ToString() == currentUserId)
+                                    {
+                                        <a class="btn btn-secondary btn-sm" asp-action="Edit" asp-route-id="@contact.ContactId">Editar</a>
+                                    }
+                                    @if (User.IsInRole("Gestor") && contact.IsActive)
+                                    {
+                                        <form asp-action="Deactivate" asp-route-id="@contact.ContactId" method="post"
+                                              data-confirm="Desativar este contacto? Deixa de aparecer nas listas, mas pode ser reativado.">
+                                            <button type="submit" class="btn btn-danger btn-sm" data-loading-text="A desativar...">Desativar</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
 }
-
-<p><a asp-action="Create">Novo contacto</a></p>
-
-<table class="table">
-    <thead>
-        <tr>
-            <th>Nome</th>
-            <th>Empresa</th>
-            <th>Cargo</th>
-            <th>Email</th>
-            <th>Telefone</th>
-            <th>Principal</th>
-            <th>Ativo</th>
-            <th>Ações</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var contact in Model)
-        {
-            <tr>
-                <td><a asp-action="Details" asp-route-id="@contact.ContactId">@contact.FullName</a></td>
-                <td>@contact.CompanyName</td>
-                <td>@contact.JobTitle</td>
-                <td>@contact.Email</td>
-                <td>@contact.PhoneNumber</td>
-                <td>@(contact.IsPrimary ? "Sim" : "Não")</td>
-                <td>@(contact.IsActive ? "Sim" : "Não")</td>
-                <td>
-                    @if (User.IsInRole("Gestor") || contact.CompanyOwnerId.ToString() == currentUserId)
-                    {
-                        <a asp-action="Edit" asp-route-id="@contact.ContactId">Editar</a>
-                    }
-                    @if (User.IsInRole("Gestor") && contact.IsActive)
-                    {
-                        <form asp-action="Deactivate" asp-route-id="@contact.ContactId" method="post" style="display:inline">
-                            <button type="submit">Desativar</button>
-                        </form>
-                    }
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>

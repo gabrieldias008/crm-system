@@ -1,61 +1,70 @@
-﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
 @model CRMSystem.Web.Models.Opportunities.OpportunityEditViewModel
 
 @{
     ViewData["Title"] = "Editar oportunidade";
+    var id = Context.Request.RouteValues["id"];
+    ViewData["Breadcrumbs"] = new (string Text, string? Href)[]
+    {
+        ("Oportunidades", Url.Action("Index")),
+        (Model.Title, Url.Action("Details", new { id })),
+        ("Editar", null)
+    };
 }
 
-<h1>Editar oportunidade</h1>
-
-<form asp-action="Edit" asp-route-id="@Context.Request.RouteValues["id"]" method="post">
+<form asp-action="Edit" asp-route-id="@Context.Request.RouteValues["id"]" method="post" class="card form-card">
     <div asp-validation-summary="All"></div>
 
     @* A empresa não se edita; vai escondida para o POST poder refazer a dropdown de contactos *@
     <input type="hidden" name="companyId" value="@ViewBag.CompanyId" />
 
-    @if (ViewBag.CompanyName != null)
-    {
-        <p>Empresa: <strong>@ViewBag.CompanyName</strong></p>
-    }
+    <div class="form-grid">
+        <div class="form-field form-field--full">
+            <label asp-for="Title">Título</label>
+            <input asp-for="Title" />
+            <span asp-validation-for="Title"></span>
+        </div>
 
-    <p>
-        <label asp-for="Title">Título</label><br />
-        <input asp-for="Title" />
-        <span asp-validation-for="Title"></span>
-    </p>
+        @if (ViewBag.CompanyName != null)
+        {
+            <div class="form-field">
+                <span class="form-label">Empresa</span>
+                <p class="form-static">@ViewBag.CompanyName</p>
+            </div>
+        }
 
-    <p>
-        <label asp-for="ContactId">Contacto</label><br />
-        <select asp-for="ContactId" asp-items="(SelectList)ViewBag.Contacts">
-            <option value="">-- Sem contacto --</option>
-        </select>
-        <span asp-validation-for="ContactId"></span>
-    </p>
+        <div class="form-field">
+            <label asp-for="ContactId">Contacto <span class="form-label__optional">(opcional)</span></label>
+            <select asp-for="ContactId" asp-items="(SelectList)ViewBag.Contacts">
+                <option value="">Sem contacto</option>
+            </select>
+            <span asp-validation-for="ContactId"></span>
+        </div>
 
-    <p>
-        <label asp-for="Amount">Valor (€)</label><br />
-        <input asp-for="Amount" />
-        <span asp-validation-for="Amount"></span>
-    </p>
+        <div class="form-field">
+            <label asp-for="Amount">Valor (€)</label>
+            <input asp-for="Amount" inputmode="decimal" placeholder="2500,00" />
+            <span asp-validation-for="Amount"></span>
+        </div>
 
-    <p>
-        <label asp-for="ExpectedCloseDate">Fecho previsto</label><br />
-        <input asp-for="ExpectedCloseDate" />
-        <span asp-validation-for="ExpectedCloseDate"></span>
-    </p>
+        <div class="form-field">
+            <label asp-for="ExpectedCloseDate">Fecho previsto <span class="form-label__optional">(opcional)</span></label>
+            <input asp-for="ExpectedCloseDate" type="date" />
+            <span asp-validation-for="ExpectedCloseDate"></span>
+        </div>
 
-    <p>
-        <label asp-for="Notes">Notas</label><br />
-        <textarea asp-for="Notes" rows="4" cols="40"></textarea>
-        <span asp-validation-for="Notes"></span>
-    </p>
+        <div class="form-field form-field--full">
+            <label asp-for="Notes">Notas <span class="form-label__optional">(opcional)</span></label>
+            <textarea asp-for="Notes" rows="4"></textarea>
+            <span asp-validation-for="Notes"></span>
+        </div>
+    </div>
 
     @if (User.IsInRole("Gestor"))
     {
-        <p>
-            <label asp-for="IsActive">Ativa</label>
+        <div class="form-check">
             <input asp-for="IsActive" />
-        </p>
+            <label asp-for="IsActive">Oportunidade ativa</label>
+        </div>
     }
     else
     {
@@ -63,8 +72,8 @@
         <input type="hidden" asp-for="IsActive" />
     }
 
-    <p>
-        <button type="submit">Guardar</button>
-        <a asp-action="Index">Cancelar</a>
-    </p>
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Guardar alterações</button>
+        <a class="btn btn-secondary" asp-action="Details" asp-route-id="@Context.Request.RouteValues["id"]">Cancelar</a>
+    </div>
 </form>

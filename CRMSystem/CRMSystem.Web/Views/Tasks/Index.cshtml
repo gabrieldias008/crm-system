@@ -1,67 +1,92 @@
-﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
 @model List<CRMSystem.Web.Models.Tasks.TaskViewModel>
 
 @{
     ViewData["Title"] = "Tarefas";
-    var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+    var tasks = Model ?? new List<CRMSystem.Web.Models.Tasks.TaskViewModel>();
+    var today = DateTime.Today;
 }
 
-<h1>Tarefas</h1>
+@section PageActions {
+    <a class="btn btn-primary" asp-action="Create">Nova tarefa</a>
+}
 
-@if (TempData["Error"] != null)
+@if (tasks.Count == 0)
 {
-    <p>@TempData["Error"]</p>
+    <div class="card">
+        <partial name="_EmptyState" model='("Ainda não tens tarefas.", "Criar a primeira tarefa", Url.Action("Create"))' />
+    </div>
 }
-
-@if (TempData["Success"] != null)
+else
 {
-    <p>@TempData["Success"]</p>
+    <div class="stack">
+        <div class="toolbar">
+            <partial name="_SearchBox" model='"tabela-tarefas"' />
+        </div>
+
+        <div class="table-wrap">
+            <table class="table" id="tabela-tarefas">
+                <thead>
+                    <tr>
+                        <th>Título</th>
+                        <th>Prazo</th>
+                        <th>Responsável</th>
+                        <th>Empresa</th>
+                        <th>Oportunidade</th>
+                        <th>Estado</th>
+                        <th class="col-actions">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in tasks)
+                    {
+                        var canEdit = User.IsInRole("Gestor") || t.AssignedToId.ToString() == currentUserId;
+                        var overdue = !t.IsCompleted && t.DueDate.Date < today;
+                        <tr>
+                            <td><a asp-action="Details" asp-route-id="@t.TaskItemId">@t.Title</a></td>
+                            <td class="nowrap">@t.DueDate.ToString("dd/MM/yyyy")</td>
+                            <td>@t.AssignedToName</td>
+                            <td>@t.CompanyName</td>
+                            <td>@t.OpportunityTitle</td>
+                            <td>
+                                @if (t.IsCompleted)
+                                {
+                                    <partial name="_StatusPill" model='("Concluída", "success")' />
+                                }
+                                else if (overdue)
+                                {
+                                    <partial name="_StatusPill" model='("Em atraso", "error")' />
+                                }
+                                else
+                                {
+                                    <partial name="_StatusPill" model='("Pendente", "gray")' />
+                                }
+                            </td>
+                            <td class="col-actions">
+                                <div class="actions">
+                                    @if (canEdit)
+                                    {
+                                        @if (!t.IsCompleted)
+                                        {
+                                            <form asp-action="Complete" asp-route-id="@t.TaskItemId" method="post">
+                                                <button type="submit" class="btn btn-secondary btn-sm" data-loading-text="A concluir...">Concluir</button>
+                                            </form>
+                                        }
+                                        <a class="btn btn-secondary btn-sm" asp-action="Edit" asp-route-id="@t.TaskItemId">Editar</a>
+                                    }
+                                    @if (User.IsInRole("Gestor"))
+                                    {
+                                        <form asp-action="Delete" asp-route-id="@t.TaskItemId" method="post"
+                                              data-confirm="Apagar esta tarefa? Esta ação não pode ser desfeita.">
+                                            <button type="submit" class="btn btn-danger btn-sm" data-loading-text="A apagar...">Apagar</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
 }
-
-<p><a asp-action="Create">Nova tarefa</a></p>
-
-<table class="table">
-    <thead>
-        <tr>
-            <th>Título</th>
-            <th>Prazo</th>
-            <th>Responsável</th>
-            <th>Empresa</th>
-            <th>Oportunidade</th>
-            <th>Concluída</th>
-            <th>Ações</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var t in Model ?? new List<CRMSystem.Web.Models.Tasks.TaskViewModel>())
-        {
-            var canEdit = User.IsInRole("Gestor") || t.AssignedToId.ToString() == currentUserId;
-            <tr>
-                <td><a asp-action="Details" asp-route-id="@t.TaskItemId">@t.Title</a></td>
-                <td>@t.DueDate.ToString("dd/MM/yyyy")</td>
-                <td>@t.AssignedToName</td>
-                <td>@t.CompanyName</td>
-                <td>@t.OpportunityTitle</td>
-                <td>@(t.IsCompleted ? "Sim" : "Não")</td>
-                <td>
-                    @if (canEdit)
-                    {
-                        <a asp-action="Edit" asp-route-id="@t.TaskItemId">Editar</a>
-                        @if (!t.IsCompleted)
-                        {
-                            <form asp-action="Complete" asp-route-id="@t.TaskItemId" method="post" style="display:inline">
-                                <button type="submit">Concluir</button>
-                            </form>
-                        }
-                    }
-                    @if (User.IsInRole("Gestor"))
-                    {
-                        <form asp-action="Delete" asp-route-id="@t.TaskItemId" method="post" style="display:inline" onsubmit="return confirm('Apagar esta tarefa?');">
-                            <button type="submit">Apagar</button>
-                        </form>
-                    }
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>

@@ -1,145 +1,202 @@
-﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
 @model CRMSystem.Web.Models.Dashboard.DashboardViewModel
 
 @{
     ViewData["Title"] = "Dashboard";
+    ViewData["Subtitle"] = "Resumo do pipeline, das tuas tarefas e da atividade recente.";
+    var pt = CultureInfo.GetCultureInfo("pt-PT");
+    var maxStageAmount = Model.Pipeline.Count > 0 ? Model.Pipeline.Max(s => s.TotalAmount) : 0m;
+    var today = DateTime.Today;
 }
 
-<h1>Dashboard</h1>
+<div class="dashboard">
+    <section aria-labelledby="kpis-title">
+        <h2 id="kpis-title" class="visually-hidden">Indicadores</h2>
+        <div class="grid grid--4">
+            <div class="card kpi">
+                <span class="kpi__label">Em aberto</span>
+                <span class="kpi__value">@Model.Kpis.OpenAmount.ToString("N2", pt)&nbsp;€</span>
+            </div>
+            <div class="card kpi">
+                <span class="kpi__label"><span class="dot dot--success" aria-hidden="true"></span>Ganho</span>
+                <span class="kpi__value">@Model.Kpis.WonAmount.ToString("N2", pt)&nbsp;€</span>
+            </div>
+            <div class="card kpi">
+                <span class="kpi__label">Conversão</span>
+                <span class="kpi__value">@Model.Kpis.ConversionRate.ToString("N2", pt)&nbsp;%</span>
+            </div>
+            <div class="card kpi">
+                <span class="kpi__label">
+                    @if (Model.Kpis.OverdueTasks > 0)
+                    {
+                        <span class="dot dot--error" aria-hidden="true"></span>
+                    }
+                    Tarefas em atraso
+                </span>
+                <span class="kpi__value @(Model.Kpis.OverdueTasks > 0 ? "kpi__value--alert" : null)">@Model.Kpis.OverdueTasks</span>
+                @if (Model.Kpis.OverdueTasks > 0)
+                {
+                    <a class="kpi__link" asp-controller="Tasks" asp-action="Index">Ver tarefas</a>
+                }
+            </div>
+        </div>
+    </section>
 
-<h2>Indicadores</h2>
-<table class="table">
-    <tr>
-        <th>Em aberto</th>
-        <th>Ganho</th>
-        <th>Conversão</th>
-        <th>Tarefas em atraso</th>
-    </tr>
-    <tr>
-        <td>@Model.Kpis.OpenAmount.ToString("N2") €</td>
-        <td>@Model.Kpis.WonAmount.ToString("N2") €</td>
-        <td>@Model.Kpis.ConversionRate.ToString("N2") %</td>
-        <td>@Model.Kpis.OverdueTasks</td>
-    </tr>
-</table>
-
-<h2>Pipeline</h2>
-@if (Model.Pipeline.Count == 0)
-{
-    <p>Sem oportunidades.</p>
-}
-else
-{
-    <table class="table">
-        <thead>
-            <tr><th>Fase</th><th>Nº</th><th>Total</th></tr>
-        </thead>
-        <tbody>
-            @foreach (var s in Model.Pipeline)
+    <div class="grid grid--2">
+        <section class="card card--flush" aria-labelledby="pipeline-title">
+            <div class="card__header">
+                <h2 id="pipeline-title">Pipeline</h2>
+                <a class="text-sm" asp-controller="Opportunities" asp-action="Index">Ver oportunidades</a>
+            </div>
+            @if (Model.Pipeline.Count == 0)
             {
-                <tr>
-                    <td>@s.StageName</td>
-                    <td>@s.Count</td>
-                    <td>@s.TotalAmount.ToString("N2") €</td>
-                </tr>
+                <partial name="_EmptyState" model='("Ainda não há oportunidades no pipeline.", "Criar oportunidade", Url.Action("Create", "Opportunities"))' />
             }
-        </tbody>
-    </table>
-}
-
-<h2>A fechar em breve</h2>
-@if (Model.ClosingSoon.Count == 0)
-{
-    <p>Sem oportunidades com data de fecho.</p>
-}
-else
-{
-    <table class="table">
-        <thead>
-            <tr><th>Oportunidade</th><th>Empresa</th><th>Fase</th><th>Valor</th><th>Fecho previsto</th></tr>
-        </thead>
-        <tbody>
-            @foreach (var o in Model.ClosingSoon)
+            else
             {
-                <tr>
-                    <td><a asp-controller="Opportunities" asp-action="Details" asp-route-id="@o.OpportunityId">@o.Title</a></td>
-                    <td>@o.CompanyName</td>
-                    <td>@o.StageName</td>
-                    <td>@o.Amount.ToString("N2") €</td>
-                    <td>@o.ExpectedCloseDate?.ToString("dd/MM/yyyy")</td>
-                </tr>
+                <div class="table-scroll">
+                    <table class="table">
+                        <thead>
+                            <tr><th>Fase</th><th class="num">Nº</th><th class="num">Total</th><th><span class="visually-hidden">Proporção do total</span></th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var s in Model.Pipeline)
+                            {
+                                var share = maxStageAmount > 0 ? s.TotalAmount / maxStageAmount * 100m : 0m;
+                                <tr>
+                                    <td><partial name="_StagePill" model="s.StageName" /></td>
+                                    <td class="num">@s.Count</td>
+                                    <td class="num">@s.TotalAmount.ToString("N2", pt)&nbsp;€</td>
+                                    <td>
+                                        <div class="bar" aria-hidden="true">
+                                            <span class="bar__fill" style="width: @share.ToString("0.##", CultureInfo.InvariantCulture)%"></span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
             }
-        </tbody>
-    </table>
-}
+        </section>
 
-<h2>As minhas tarefas</h2>
-@if (Model.MyTasks.Count == 0)
-{
-    <p>Sem tarefas pendentes.</p>
-}
-else
-{
-    <table class="table">
-        <thead>
-            <tr><th>Tarefa</th><th>Prazo</th><th>Empresa</th></tr>
-        </thead>
-        <tbody>
-            @foreach (var t in Model.MyTasks)
+        <section class="card card--flush" aria-labelledby="closing-title">
+            <div class="card__header">
+                <h2 id="closing-title">A fechar em breve</h2>
+            </div>
+            @if (Model.ClosingSoon.Count == 0)
             {
-                <tr>
-                    <td><a asp-controller="Tasks" asp-action="Details" asp-route-id="@t.TaskItemId">@t.Title</a></td>
-                    <td>@t.DueDate.ToString("dd/MM/yyyy")</td>
-                    <td>@t.CompanyName</td>
-                </tr>
+                <partial name="_EmptyState" model='("Não há oportunidades com fecho previsto.", (string?)null, (string?)null)' />
             }
-        </tbody>
-    </table>
-}
+            else
+            {
+                <div class="table-scroll">
+                    <table class="table">
+                        <thead>
+                            <tr><th>Oportunidade</th><th>Fase</th><th class="num">Valor</th><th>Fecho previsto</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var o in Model.ClosingSoon)
+                            {
+                                <tr>
+                                    <td>
+                                        <a asp-controller="Opportunities" asp-action="Details" asp-route-id="@o.OpportunityId">@o.Title</a>
+                                        <div class="list__meta">@o.CompanyName</div>
+                                    </td>
+                                    <td><partial name="_StagePill" model="o.StageName" /></td>
+                                    <td class="num">@o.Amount.ToString("N2", pt)&nbsp;€</td>
+                                    <td class="nowrap">@o.ExpectedCloseDate?.ToString("dd/MM/yyyy")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    </div>
 
-<h2>Atividade recente</h2>
-@if (Model.RecentActivity.Count == 0)
-{
-    <p>Sem interações.</p>
-}
-else
-{
-    <table class="table">
-        <thead>
-            <tr><th>Data</th><th>Tipo</th><th>Empresa</th><th>Utilizador</th><th>Resumo</th></tr>
-        </thead>
-        <tbody>
-            @foreach (var i in Model.RecentActivity)
+    <div class="grid grid--2">
+        <section class="card card--flush" aria-labelledby="tasks-title">
+            <div class="card__header">
+                <h2 id="tasks-title">As minhas tarefas</h2>
+                <a class="text-sm" asp-controller="Tasks" asp-action="Index">Ver todas</a>
+            </div>
+            @if (Model.MyTasks.Count == 0)
             {
-                <tr>
-                    <td>@i.OccurredAt.ToString("dd/MM/yyyy HH:mm")</td>
-                    <td>@i.InteractionTypeName</td>
-                    <td>@i.CompanyName</td>
-                    <td>@i.UserName</td>
-                    <td>@i.Summary</td>
-                </tr>
+                <partial name="_EmptyState" model='("Não tens tarefas pendentes.", "Criar tarefa", Url.Action("Create", "Tasks"))' />
             }
-        </tbody>
-    </table>
-}
+            else
+            {
+                <ul class="list">
+                    @foreach (var t in Model.MyTasks)
+                    {
+                        var overdue = !t.IsCompleted && t.DueDate.Date < today;
+                        <li class="list__item">
+                            <div class="list__main">
+                                <a asp-controller="Tasks" asp-action="Details" asp-route-id="@t.TaskItemId">@t.Title</a>
+                                <span class="list__meta">
+                                    Prazo @t.DueDate.ToString("dd/MM/yyyy")@(t.CompanyName != null ? " · " + t.CompanyName : "")
+                                </span>
+                            </div>
+                            @if (overdue)
+                            {
+                                <partial name="_StatusPill" model='("Em atraso", "error")' />
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
 
-@if (Model.ByUser != null)
-{
-    <h2>Desempenho por utilizador</h2>
-    <table class="table">
-        <thead>
-            <tr><th>Utilizador</th><th>Em aberto</th><th>Ganhas</th><th>Valor ganho</th></tr>
-        </thead>
-        <tbody>
-            @foreach (var u in Model.ByUser)
+        <section class="card card--flush" aria-labelledby="activity-title">
+            <div class="card__header">
+                <h2 id="activity-title">Atividade recente</h2>
+            </div>
+            @if (Model.RecentActivity.Count == 0)
             {
-                <tr>
-                    <td>@u.UserName</td>
-                    <td>@u.OpenOpportunities</td>
-                    <td>@u.WonOpportunities</td>
-                    <td>@u.WonAmount.ToString("N2") €</td>
-                </tr>
+                <partial name="_EmptyState" model='("Ainda não há interações registadas.", (string?)null, (string?)null)' />
             }
-        </tbody>
-    </table>
-}
+            else
+            {
+                <ul class="list">
+                    @foreach (var i in Model.RecentActivity)
+                    {
+                        <li class="list__item">
+                            <div class="list__main">
+                                <span>@i.Summary</span>
+                                <span class="list__meta">@i.CompanyName · @i.UserName · @i.OccurredAt.ToString("dd/MM/yyyy HH:mm")</span>
+                            </div>
+                            <partial name="_StatusPill" model='(i.InteractionTypeName, "gray")' />
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
+
+    @if (Model.ByUser != null)
+    {
+        <section class="card card--flush" aria-labelledby="users-title">
+            <div class="card__header">
+                <h2 id="users-title">Desempenho por utilizador</h2>
+            </div>
+            <div class="table-scroll">
+                <table class="table">
+                    <thead>
+                        <tr><th>Utilizador</th><th class="num">Em aberto</th><th class="num">Ganhas</th><th class="num">Valor ganho</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var u in Model.ByUser)
+                        {
+                            <tr>
+                                <td>@u.UserName</td>
+                                <td class="num">@u.OpenOpportunities</td>
+                                <td class="num">@u.WonOpportunities</td>
+                                <td class="num">@u.WonAmount.ToString("N2", pt)&nbsp;€</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+</div>

@@ -1,64 +1,74 @@
-﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
 @model List<CRMSystem.Web.Models.Opportunities.OpportunityViewModel>
 
 @{
     ViewData["Title"] = "Oportunidades";
-    var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+    var pt = CultureInfo.GetCultureInfo("pt-PT");
 }
 
-<h1>Oportunidades</h1>
+@section PageActions {
+    <a class="btn btn-primary" asp-action="Create">Nova oportunidade</a>
+}
 
-@if (TempData["Error"] != null)
+@if (Model.Count == 0)
 {
-    <p>@TempData["Error"]</p>
+    <div class="card">
+        <partial name="_EmptyState" model='("Ainda não há oportunidades registadas.", "Criar a primeira oportunidade", Url.Action("Create"))' />
+    </div>
 }
-
-@if (TempData["Success"] != null)
+else
 {
-    <p>@TempData["Success"]</p>
+    <div class="stack">
+        <div class="toolbar">
+            <partial name="_SearchBox" model='"tabela-oportunidades"' />
+        </div>
+
+        <div class="table-wrap">
+            <table class="table" id="tabela-oportunidades">
+                <thead>
+                    <tr>
+                        <th>Título</th>
+                        <th>Empresa</th>
+                        <th>Contacto</th>
+                        <th>Responsável</th>
+                        <th>Fase</th>
+                        <th class="num">Valor</th>
+                        <th>Fecho previsto</th>
+                        <th>Estado</th>
+                        <th class="col-actions">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var oppo in Model)
+                    {
+                        <tr>
+                            <td><a asp-action="Details" asp-route-id="@oppo.OpportunityId">@oppo.Title</a></td>
+                            <td>@oppo.CompanyName</td>
+                            <td>@oppo.ContactName</td>
+                            <td>@oppo.OwnerName</td>
+                            <td><partial name="_StagePill" model="oppo.StageName" /></td>
+                            <td class="num">@oppo.Amount.ToString("N2", pt)&nbsp;€</td>
+                            <td class="nowrap">@oppo.ExpectedCloseDate?.ToString("dd/MM/yyyy")</td>
+                            <td><partial name="_StatusPill" model='oppo.IsActive ? ("Ativa", "success") : ("Inativa", "error")' /></td>
+                            <td class="col-actions">
+                                <div class="actions">
+                                    @if (User.IsInRole("Gestor") || oppo.OwnerId.ToString() == currentUserId)
+                                    {
+                                        <a class="btn btn-secondary btn-sm" asp-action="Edit" asp-route-id="@oppo.OpportunityId">Editar</a>
+                                    }
+                                    @if (User.IsInRole("Gestor") && oppo.IsActive)
+                                    {
+                                        <form asp-action="Deactivate" asp-route-id="@oppo.OpportunityId" method="post"
+                                              data-confirm="Desativar esta oportunidade? Deixa de aparecer nas listas, mas pode ser reativada.">
+                                            <button type="submit" class="btn btn-danger btn-sm" data-loading-text="A desativar...">Desativar</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
 }
-
-<p><a asp-action="Create">Nova oportunidade</a></p>
-
-<table class="table">
-    <thead>
-        <tr>
-            <th>Título</th>
-            <th>Empresa</th>
-            <th>Contacto</th>
-            <th>Responsável</th>
-            <th>Fase</th>
-            <th>Valor</th>
-            <th>Fecho previsto</th>
-            <th>Ativa</th>
-            <th>Ações</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var oppo in Model)
-        {
-            <tr>
-                <td><a asp-action="Details" asp-route-id="@oppo.OpportunityId">@oppo.Title</a></td>
-                <td>@oppo.CompanyName</td>
-                <td>@oppo.ContactName</td>
-                <td>@oppo.OwnerName</td>
-                <td>@oppo.StageName</td>
-                <td>@oppo.Amount.ToString("N2") €</td>
-                <td>@oppo.ExpectedCloseDate?.ToString("dd/MM/yyyy")</td>
-                <td>@(oppo.IsActive ? "Sim" : "Não")</td>
-                <td>
-                    @if (User.IsInRole("Gestor") || oppo.OwnerId.ToString() == currentUserId)
-                    {
-                        <a asp-action="Edit" asp-route-id="@oppo.OpportunityId">Editar</a>
-                    }
-                    @if (User.IsInRole("Gestor") && oppo.IsActive)
-                    {
-                        <form asp-action="Deactivate" asp-route-id="@oppo.OpportunityId" method="post" style="display:inline">
-                            <button type="submit">Desativar</button>
-                        </form>
-                    }
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
