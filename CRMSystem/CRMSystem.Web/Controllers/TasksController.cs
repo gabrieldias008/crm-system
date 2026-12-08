@@ -110,6 +110,32 @@ namespace CRMSystem.Web.Controllers
             return true;
         }
 
+        // Volta a mostrar o formulário de edição (depois de um erro), com o ViewBag preenchido.
+        // O estado da tarefa vem da API e não do formulário.
+        private async Task<IActionResult> EditViewAsync(int id, TaskEditViewModel model)
+        {
+            var client = _httpClientFactory.CreateClient("CRMApi");
+            var response = await client.GetAsync($"api/tasks/{id}");
+
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                return await RedirectToLogin();
+            }
+
+            if (response.IsSuccessStatusCode)
+            {
+                var task = await response.Content.ReadFromJsonAsync<TaskViewModel>();
+                ViewBag.IsCompleted = task?.IsCompleted ?? false;
+            }
+
+            if (!await LoadDropdownsAsync())
+            {
+                return await RedirectToLogin();
+            }
+
+            return View(model);
+        }
+
         public async Task<IActionResult> Index()
         {
             var client = _httpClientFactory.CreateClient("CRMApi");
@@ -126,7 +152,7 @@ namespace CRMSystem.Web.Controllers
                 return await RedirectToLogin();
             }
 
-            return View(task);
+            return View(task ?? new List<TaskViewModel>());
         }
 
         public async Task<IActionResult> Details(int id)
@@ -266,7 +292,7 @@ namespace CRMSystem.Web.Controllers
             {
                 return await RedirectToLogin();
             }
-
+            ViewBag.IsCompleted = task.IsCompleted;
             return View(editModel);
         }
 
@@ -282,49 +308,33 @@ namespace CRMSystem.Web.Controllers
             }
             if (!ModelState.IsValid)
             {
-                if (!await LoadDropdownsAsync())
-                {
-                    return await RedirectToLogin();
-                }
-                return View(model);
+                return await EditViewAsync(id, model);
             }
 
             var response = await client.PutAsJsonAsync($"api/tasks/{id}", model);
 
-            if(response.StatusCode == HttpStatusCode.Unauthorized)
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
             {
                 return await RedirectToLogin();
             }
-            if(response.StatusCode == HttpStatusCode.NotFound)
+            if (response.StatusCode == HttpStatusCode.NotFound)
             {
                 return NotFound();
             }
-            if(response.StatusCode == HttpStatusCode.Forbidden)
+            if (response.StatusCode == HttpStatusCode.Forbidden)
             {
                 ModelState.AddModelError("", "Só o responsável pela tarefa ou um Gestor pode editá-la.");
-                if (!await LoadDropdownsAsync())
-                {
-                    return await RedirectToLogin();
-                }
-                return View(model);
+                return await EditViewAsync(id, model);
             }
-            if(response.StatusCode == HttpStatusCode.BadRequest)
+            if (response.StatusCode == HttpStatusCode.BadRequest)
             {
                 ModelState.AddModelError("", "Responsável, empresa ou oportunidade inválidos, ou a oportunidade não pertence à empresa.");
-                if (!await LoadDropdownsAsync())
-                {
-                    return await RedirectToLogin();
-                }
-                return View(model);
+                return await EditViewAsync(id, model);
             }
-            if(!response.IsSuccessStatusCode)
+            if (!response.IsSuccessStatusCode)
             {
                 ModelState.AddModelError("", "Não foi possível editar a tarefa. Verifica os dados e tenta novamente.");
-                if (!await LoadDropdownsAsync())
-                {
-                    return await RedirectToLogin();
-                }
-                return View(model);
+                return await EditViewAsync(id, model);
             }
 
             TempData["Success"] = "Tarefa editada com sucesso.";
