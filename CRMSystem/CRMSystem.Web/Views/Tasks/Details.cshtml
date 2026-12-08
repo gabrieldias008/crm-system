@@ -15,7 +15,7 @@
 @section PageActions {
     @if (canEdit)
     {
-        <a class="btn btn-secondary" asp-action="Edit" asp-route-id="@Model.TaskItemId" asp-route-estado="@(Model.IsCompleted ? "concluida" : "pendente")">Editar tarefa</a>
+        <a class="btn btn-secondary" asp-action="Edit" asp-route-id="@Model.TaskItemId">Editar tarefa</a>
     }
     @if (User.IsInRole("Gestor"))
     {

@@ -28,14 +28,15 @@
     // O Kanban mostra só as ativas; a tabela continua a mostrar as inativas marcadas
     var boardRows = rows.Where(o => o.IsActive).ToList();
 
-    // Ids das fases conhecidas pelas oportunidades recebidas; as que faltarem o site.js lê dos detalhes
-    var stageIds = Model.GroupBy(o => o.StageName).ToDictionary(g => g.Key, g => g.First().StageId);
+    // Fases vindas da API pela ordem do pipeline: dão as colunas (mesmo vazias) e os ids para mudar de fase
+    var stages = (ViewBag.Stages as List<CRMSystem.Web.Models.Stages.StageViewModel>) ?? new List<CRMSystem.Web.Models.Stages.StageViewModel>();
+    var stageIds = stages.ToDictionary(s => s.Name, s => s.StageId);
 
     bool CanEdit(CRMSystem.Web.Models.Opportunities.OpportunityViewModel o) =>
         User.IsInRole("Gestor") || o.OwnerId.ToString() == currentUserId;
 
-    // Kanban: fases pela ordem do pipeline, mais alguma fase nova que venha da API
-    var stageOrder = new List<string> { "Novo", "Contactado", "Proposta", "Negociação", "Ganho", "Perdido" };
+    // Kanban: colunas pela posição das fases; se a API não as devolver, ficam as fases das oportunidades recebidas
+    var stageOrder = stages.OrderBy(s => s.Position).Select(s => s.Name).ToList();
     stageOrder.AddRange(Model.Select(o => o.StageName).Distinct().Where(n => !stageOrder.Contains(n)));
 
     List<(string Text, string Url, bool Post, string? Confirm, bool Danger)> MenuFor(CRMSystem.Web.Models.Opportunities.OpportunityViewModel o)
@@ -46,9 +47,9 @@
         };
         if (CanEdit(o))
         {
-            menu.Add(("Editar", Url.Action("Edit", new { id = o.OpportunityId, fase = o.StageName })!, false, null, false));
+            menu.Add(("Editar", Url.Action("Edit", new { id = o.OpportunityId })!, false, null, false));
         }
-        if (CanEdit(o) && o.IsActive)
+        if (CanEdit(o) && o.IsActive && stageIds.Count > 0)
         {
             // Sem JavaScript leva ao formulário de fase dos detalhes; com JavaScript abre a lista de fases
             menu.Add(("Mover para...", Url.Action("Details", new { id = o.OpportunityId })! + "#mudar-fase", false, null, false));
@@ -136,7 +137,7 @@ else
                                 <div class="actions">
                                     @if (CanEdit(oppo))
                                     {
-                                        <a class="btn btn-secondary btn-sm" asp-action="Edit" asp-route-id="@oppo.OpportunityId" asp-route-fase="@oppo.StageName">Editar</a>
+                                        <a class="btn btn-secondary btn-sm" asp-action="Edit" asp-route-id="@oppo.OpportunityId">Editar</a>
                                     }
                                     @if (User.IsInRole("Gestor") && oppo.IsActive)
                                     {
@@ -155,6 +156,8 @@ else
         </div>
 
         <div class="kanban" id="tabela-oportunidades-cards" data-view-panel="cards" data-kanban hidden>
+            @* Token antiforgery que o site.js envia ao mudar de fase *@
+            @Html.AntiForgeryToken()
             @foreach (var stage in stageOrder)
             {
                 var items = boardRows.Where(o => o.StageName == stage).ToList();
@@ -171,11 +174,12 @@ else
                     <ul class="kanban__list" data-kanban-list>
                         @foreach (var oppo in items)
                         {
-                            var canMove = CanEdit(oppo);
+                            // Só os cards que o utilizador pode editar levam draggable="true" (o Razor tira o atributo quando é null)
+                            var canMove = CanEdit(oppo) && stageIds.Count > 0;
                             <li class="kanban-card" data-context data-filter-item data-amount="@oppo.Amount.ToString(CultureInfo.InvariantCulture)"
                                 data-context-label="Ações de @oppo.Title" data-opportunity-id="@oppo.OpportunityId" data-stage="@oppo.StageName"
                                 data-change-stage-url="@Url.Action("ChangeStage", new { id = oppo.OpportunityId })"
-                                draggable="@(canMove ? "true" : null)" data-can-move="@(canMove ? "true" : null)">
+                                draggable="@(canMove ? "true" : null)">
                                 <div class="kanban-card__top">
                                     <a class="kanban-card__title" asp-action="Details" asp-route-id="@oppo.OpportunityId" aria-keyshortcuts="Shift+F10" draggable="false">@oppo.Title</a>
                                     <button type="button" class="kanban-card__more" data-context-trigger aria-haspopup="menu" aria-expanded="false"

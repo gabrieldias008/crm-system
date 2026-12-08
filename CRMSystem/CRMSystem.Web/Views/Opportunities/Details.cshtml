@@ -15,7 +15,7 @@
 @section PageActions {
     @if (canEdit)
     {
-        <a class="btn btn-secondary" asp-action="Edit" asp-route-id="@Model.OpportunityId" asp-route-fase="@Model.StageName">Editar oportunidade</a>
+        <a class="btn btn-secondary" asp-action="Edit" asp-route-id="@Model.OpportunityId">Editar oportunidade</a>
     }
     @if (User.IsInRole("Gestor") && Model.IsActive)
     {

@@ -9,11 +9,7 @@
         (Model.Title, Url.Action("Details", new { id })),
         ("Editar", null)
     };
-
-    // O modelo de edição não traz a fase: chega pela ligação "Editar" (?fase=) e só se mostra se for uma fase conhecida
-    var knownStages = new[] { "Novo", "Contactado", "Proposta", "Negociação", "Ganho", "Perdido" };
-    var stage = Context.Request.Query["fase"].ToString();
-    ViewData["HeaderStage"] = knownStages.Contains(stage) ? stage : null;
+    ViewData["HeaderStage"] = ViewBag.StageName as string;
     ViewData["HeaderStageLink"] = Url.Action("Details", new { id }) + "#mudar-fase";
     ViewData["HeaderPills"] = new[] { Model.IsActive ? ("Ativa", "success") : ("Inativa", "error") };
 }
@@ -22,11 +18,8 @@
     <a class="btn btn-secondary" asp-action="Details" asp-route-id="@id">Ver detalhes</a>
 }
 
-<form asp-action="Edit" asp-route-id="@id" asp-route-fase="@ViewData["HeaderStage"]" method="post" class="card form-card">
+<form asp-action="Edit" asp-route-id="@id" method="post" class="card form-card">
     <partial name="_ValidationSummary" />
-
-    @* A empresa não se edita; vai escondida para o POST poder refazer a dropdown de contactos *@
-    <input type="hidden" name="companyId" value="@ViewBag.CompanyId" />
 
     <div class="form-grid">
         <div class="form-field form-field--full">

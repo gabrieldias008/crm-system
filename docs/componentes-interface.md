@@ -32,7 +32,7 @@ O `_Layout` desenha o cabeçalho com o partial `_PageHeader` e a secção de aç
 As quatro páginas Editar seguem o mesmo padrão: migalhas (lista, nome, Editar), título "Editar ...", etiquetas de estado, ação "Ver detalhes" no cabeçalho, caixas de estado em `.form-check-group` e rodapé "Guardar alterações" + "Cancelar".
 
 - Empresas: Ativa/Inativa. Contactos: Ativo/Inativo e Principal. Oportunidades: fase, Ativa/Inativa e "Mudar fase" (leva a `Details#mudar-fase`). Tarefas: Concluída, Pendente ou Em atraso.
-- Os modelos de edição de oportunidade e tarefa não trazem a fase nem se a tarefa está concluída. As ligações "Editar" passam esses valores na query string (`?fase=` e `?estado=concluida|pendente`) e a View só os mostra se forem valores conhecidos; sem eles a etiqueta não aparece. O formulário mantém a query string para que a etiqueta se mantenha depois de um erro.
+- A fase vem de `ViewBag.StageName` (Editar de oportunidade, também depois de um erro no POST) e o estado da tarefa de `ViewBag.IsCompleted`. O POST do Editar de tarefa não define `ViewBag.IsCompleted`, por isso depois de um erro a etiqueta não aparece.
 - `@section PageActions { ... }`: botões à direita do título.
 - `ViewData["HideHeader"] = true` e `ViewData["BodyClass"] = "page-auth"`: usados no Login.
 
@@ -61,6 +61,20 @@ As quatro páginas Editar seguem o mesmo padrão: migalhas (lista, nome, Editar)
 - Os KPIs, as linhas da tabela do pipeline e as barras do gráfico são clicáveis e levam às listas: Em aberto para `/Opportunities?estado=abertas`, Ganho e cada fase para `/Opportunities?fase=<fase>`, Conversão para `/Opportunities`, Tarefas em atraso para `/Tasks?estado=em-atraso`.
 - Estes filtros são aplicados nas Views de lista sobre os dados já devolvidos pela API (o controller não os conhece); mostram uma barra "A mostrar: ..." com "Limpar filtro" e, quando nada corresponde, o estado vazio "Nenhuma tarefa/oportunidade corresponde ao filtro." com o botão "Limpar filtro" (mesmo que a lista sem filtro também esteja vazia).
 
+## Dropdowns dependentes
+
+- `select[data-filter-by][data-filter-map]`: mostra só as opções ligadas ao valor do campo `data-filter-by`, segundo o JSON (`[{contactId, companyId}]`) no `<script type="application/json">` indicado em `data-filter-map`. As opções sem valor ("Sem contacto") ficam sempre; se a opção escolhida deixar de corresponder, volta a "Sem contacto".
+- Usado em `Opportunities/Create` com `ViewBag.ContactCompanies`. No Editar a empresa não muda e o controller já só envia os contactos dela. Os formulários de tarefa não têm contacto.
+
+## Página de erro
+
+- `Views/Home/StatusCode.cshtml`, mostrada pelo `UseStatusCodePagesWithReExecute`: código em grande, título (400, 401, 403, 404, 5xx), `ViewBag.Message` e "Voltar ao início", no layout normal.
+- Limites: o `HomeController` tem `[Authorize]`, por isso sem sessão um erro leva ao login. Num POST recusado pelo antiforgery a reexecução continua a ser POST e é recusada outra vez, por isso o 400 sai em branco.
+
+## Antiforgery
+
+- O `Program.cs` valida o token em todos os POST. Os formulários com `asp-action` recebem-no do tag helper; o `_ContextMenu` usa `@Html.AntiForgeryToken()`; o Kanban envia `__RequestVerificationToken` no corpo do `fetch`.
+
 ## Formulários e autocompletar
 
 - `input`, `select`, `textarea` e `button` usam `font-family: inherit`; `:-webkit-autofill`, `:-webkit-autofill::first-line` e `:autofill` têm regras separadas com `!important` (um seletor desconhecido numa lista anularia a regra toda).
@@ -75,11 +89,12 @@ As quatro páginas Editar seguem o mesmo padrão: migalhas (lista, nome, Editar)
 
 ## Mudar de fase no Kanban
 
-- Arrastar com o rato: só os cards que o utilizador pode editar têm `draggable` (`data-can-move`). A coluna de destino fica tracejada.
+- Arrastar com o rato: só os cards que o utilizador pode editar têm `draggable="true"` (num atributo `data-*` o Razor não remove o valor nulo, por isso não serve de marca). A coluna de destino fica tracejada.
 - Teclado e menu: "Mover para..." (cards e linhas da tabela) troca as opções do menu pela lista das outras fases. Sem JavaScript, a ligação leva ao formulário de fase dos detalhes (`#mudar-fase`).
 - O card muda logo de coluna e o `site.js` envia por `fetch` um POST a `/Opportunities/ChangeStage/{id}` (a ação do botão "Atualizar fase"), com `stageId` e `__RequestVerificationToken` no corpo. A ação responde com um redirect para os detalhes; o alerta de sucesso ou de erro do TempData nessa página diz o resultado.
 - Se o servidor recusar ou não houver ligação, o card volta à posição original e aparece um alerta com o motivo. Contadores e totais das colunas, a etiqueta de fase na tabela e as ligações "Editar" acompanham a mudança.
-- A Index não recebe a lista de fases: os ids saem das oportunidades recebidas (`data-stage-id` na coluna). Os que faltarem, e o token se a página não tiver nenhum, são lidos do formulário "Atualizar fase" da página de detalhes da oportunidade.
+- As colunas e os ids das fases vêm de `ViewBag.Stages` (ordenadas por `Position`, `data-stage-id` em cada coluna), por isso aparecem também as fases vazias. Se a API não devolver fases, as colunas saem das oportunidades recebidas e não há arrastar nem "Mover para...".
+- O quadro traz o seu próprio token (`@Html.AntiForgeryToken()`); um 400 do servidor mostra "O pedido foi recusado por segurança".
 
 ## Menu de contexto
 

@@ -10,15 +10,13 @@
         ("Editar", null)
     };
 
-    // O modelo de edição não diz se a tarefa está concluída: chega pela ligação "Editar" (?estado=)
-    var state = Context.Request.Query["estado"].ToString();
-    if (state == "concluida")
+    // ViewBag.IsCompleted vem do controller; sem ele (por exemplo depois de um erro no POST) a etiqueta não aparece
+    if (ViewBag.IsCompleted is bool completed)
     {
-        ViewData["HeaderPills"] = new[] { ("Concluída", "success") };
-    }
-    else if (state == "pendente")
-    {
-        ViewData["HeaderPills"] = new[] { Model.DueDate.Date < DateTime.Today ? ("Em atraso", "error") : ("Pendente", "gray") };
+        ViewData["HeaderPills"] = new[]
+        {
+            completed ? ("Concluída", "success") : Model.DueDate.Date < DateTime.Today ? ("Em atraso", "error") : ("Pendente", "gray")
+        };
     }
 }
 
@@ -26,7 +24,7 @@
     <a class="btn btn-secondary" asp-action="Details" asp-route-id="@id">Ver detalhes</a>
 }
 
-<form asp-action="Edit" asp-route-id="@id" asp-route-estado="@(state is "concluida" or "pendente" ? state : null)" method="post" class="card form-card">
+<form asp-action="Edit" asp-route-id="@id" method="post" class="card form-card">
     <partial name="_ValidationSummary" />
 
     <div class="form-grid">

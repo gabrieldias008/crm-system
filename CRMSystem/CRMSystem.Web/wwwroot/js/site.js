@@ -379,6 +379,43 @@
     window.addEventListener("resize", function () { closeContextMenu(false); });
     window.addEventListener("scroll", function () { closeContextMenu(false); }, true);
 
+    // Dropdown dependente: mostra só as opções ligadas ao valor de outro campo (ex.: contactos da empresa escolhida)
+    document.querySelectorAll("select[data-filter-by][data-filter-map]").forEach(function (select) {
+        var source = document.getElementById(select.getAttribute("data-filter-by"));
+        var data = document.getElementById(select.getAttribute("data-filter-map"));
+        if (!source || !data) {
+            return;
+        }
+
+        var parentOf = {};
+        try {
+            JSON.parse(data.textContent).forEach(function (item) {
+                parentOf[item.contactId] = String(item.companyId);
+            });
+        } catch (e) {
+            return;
+        }
+
+        // Cópia de todas as opções; as sem valor ("Sem contacto") ficam sempre
+        var options = Array.prototype.slice.call(select.options);
+
+        var apply = function () {
+            var selected = select.value;
+            var parent = source.value;
+            select.innerHTML = "";
+            options.forEach(function (option) {
+                if (!option.value || parentOf[option.value] === parent) {
+                    select.appendChild(option);
+                }
+            });
+            // Se o contacto escolhido não é da empresa nova, volta a "Sem contacto"
+            select.value = Array.prototype.some.call(select.options, function (o) { return o.value === selected; }) ? selected : "";
+        };
+
+        source.addEventListener("change", apply);
+        apply();
+    });
+
     // Alertas criados no cliente, com o mesmo aspeto dos que vêm do TempData
     var showAlert = function (message, tone) {
         var main = document.getElementById("conteudo");
@@ -419,7 +456,7 @@
         return columns.filter(function (column) { return column.getAttribute("data-stage") === stage; })[0] || null;
     };
 
-    // O token pode estar num formulário da página ou nos menus (dentro de <template>)
+    // O Kanban traz o seu token; os menus (dentro de <template>) ficam de reserva
     var findToken = function () {
         if (antiforgeryToken) {
             return antiforgeryToken;
@@ -446,28 +483,6 @@
         return error;
     };
 
-    // Fases que nenhuma oportunidade da lista usa e token em falta: lidos do formulário "Atualizar fase" dos detalhes
-    var loadFromDetails = function (changeStageUrl) {
-        return fetch(changeStageUrl.replace("/ChangeStage/", "/Details/"), { credentials: "same-origin" })
-            .then(function (response) { return response.text(); })
-            .then(function (html) {
-                var form = parseHtml(html).querySelector("form[action*='ChangeStage']");
-                if (!form) {
-                    return;
-                }
-                var token = form.querySelector("input[name='__RequestVerificationToken']");
-                if (token && !antiforgeryToken) {
-                    antiforgeryToken = token.value;
-                }
-                form.querySelectorAll("select[name='stageId'] option").forEach(function (option) {
-                    var column = columnFor(option.textContent.trim());
-                    if (column && !column.getAttribute("data-stage-id")) {
-                        column.setAttribute("data-stage-id", option.value);
-                    }
-                });
-            });
-    };
-
     var placeCard = function (card, column, before) {
         var list = column.querySelector("[data-kanban-list]");
         list.insertBefore(card, before && before.parentNode === list ? before : list.firstChild);
@@ -477,16 +492,6 @@
     var applyStage = function (id, stage) {
         document.querySelectorAll("[data-opportunity-id='" + id + "']").forEach(function (item) {
             item.setAttribute("data-stage", stage);
-            // As ligações "Editar" levam a fase na query string, também as dos menus em <template>
-            var links = Array.prototype.slice.call(item.querySelectorAll("a[href*='fase=']"));
-            item.querySelectorAll("template").forEach(function (template) {
-                links = links.concat(Array.prototype.slice.call(template.content.querySelectorAll("a[href*='fase=']")));
-            });
-            links.forEach(function (link) {
-                var url = new URL(link.getAttribute("href"), window.location.origin);
-                url.searchParams.set("fase", stage);
-                link.setAttribute("href", url.pathname + url.search + url.hash);
-            });
         });
         var pillCell = document.querySelector("tr[data-opportunity-id='" + id + "'] [data-stage-pill]");
         var columnPill = columnFor(stage).querySelector(".kanban__title .pill");
@@ -522,11 +527,9 @@
             updateKanbanTotals(board);
         }
 
-        var ready = target.getAttribute("data-stage-id") && findToken() ? Promise.resolve() : loadFromDetails(url);
-
-        ready.then(function () {
+        Promise.resolve().then(function () {
             var stageId = target.getAttribute("data-stage-id");
-            if (!stageId) {
+            if (!stageId || !findToken()) {
                 throw userError("Não foi possível mudar a fase. Usa o formulário nos detalhes da oportunidade.");
             }
             var body = new URLSearchParams();
@@ -537,6 +540,9 @@
             // A ação responde com um redirect para os detalhes, que trazem a mensagem do TempData
             if (/\/Account\/Login/i.test(response.url)) {
                 throw userError("A sessão expirou. Entra de novo para mudar a fase.");
+            }
+            if (response.status === 400) {
+                throw userError("O pedido foi recusado por segurança. Recarrega a página e tenta novamente.");
             }
             if (response.status === 404) {
                 throw userError("Esta oportunidade já não existe.");
@@ -573,7 +579,7 @@
         });
     };
 
-    // Arrastar com o rato: só os cards que o utilizador pode editar têm draggable
+    // Arrastar com o rato: só os cards que o utilizador pode editar têm draggable="true"
     var dragged = null;
 
     var clearDropTargets = function () {
@@ -581,7 +587,7 @@
     };
 
     board.addEventListener("dragstart", function (event) {
-        var card = event.target.closest && event.target.closest("[data-can-move]");
+        var card = event.target.closest && event.target.closest(".kanban-card[draggable='true']");
         if (!card) {
             return;
         }

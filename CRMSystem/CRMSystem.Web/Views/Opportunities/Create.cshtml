@@ -40,9 +40,15 @@
 
         <div class="form-field">
             <label asp-for="ContactId">Contacto <span class="form-label__optional">(opcional)</span></label>
-            <select asp-for="ContactId" asp-items="(SelectList)ViewBag.Contacts">
+            @* O site.js mostra só os contactos da empresa escolhida, a partir do JSON abaixo *@
+            <select asp-for="ContactId" asp-items="(SelectList)ViewBag.Contacts"
+                    data-filter-by="CompanyId" data-filter-map="contactos-empresas">
                 <option value="">Sem contacto</option>
             </select>
+            @if (ViewBag.ContactCompanies != null)
+            {
+                <script type="application/json" id="contactos-empresas">@Json.Serialize(ViewBag.ContactCompanies)</script>
+            }
             <span class="form-help">Tem de ser um contacto da empresa escolhida.</span>
             <partial name="_FieldError" model='"ContactId"' />
         </div>
