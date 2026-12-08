@@ -1,0 +1,6 @@
+@* Filtro de texto no cliente; Model é o id da tabela a filtrar *@
+@model string
+<div class="search">
+    <label for="pesquisa-@Model" class="visually-hidden">Pesquisar</label>
+    <input type="search" id="pesquisa-@Model" placeholder="Pesquisar" autocomplete="off" data-table-filter="@Model" />
+</div>

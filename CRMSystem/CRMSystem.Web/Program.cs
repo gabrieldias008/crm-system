@@ -1,5 +1,6 @@
 using CRMSystem.Web.Handlers;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
 var baseUrl = builder.Configuration["API:BaseUrl"];
@@ -10,7 +11,9 @@ if (string.IsNullOrWhiteSpace(baseUrl))
 }
 
 // Add services to the container.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options => {
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+});
 
 builder.Services.AddHttpContextAccessor(); // Sem isto o IHttpContextAccessor não é injetável e a app rebenta ao arrancar.
 
@@ -40,6 +43,8 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
+
+app.UseStatusCodePagesWithReExecute("/Home/StatusCode", "?code={0}"); //0 é o código do erro (404, 403...)
 
 app.UseHttpsRedirection();
 app.UseRouting();

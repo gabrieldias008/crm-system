@@ -1,61 +1,77 @@
-﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
 @model CRMSystem.Web.Models.Opportunities.OpportunityEditViewModel
 
 @{
     ViewData["Title"] = "Editar oportunidade";
+    var id = Context.Request.RouteValues["id"];
+    ViewData["Breadcrumbs"] = new (string Text, string? Href)[]
+    {
+        ("Oportunidades", Url.Action("Index")),
+        (Model.Title, Url.Action("Details", new { id })),
+        ("Editar", null)
+    };
+    ViewData["HeaderStage"] = ViewBag.StageName as string;
+    ViewData["HeaderStageLink"] = Url.Action("Details", new { id }) + "#mudar-fase";
+    ViewData["HeaderPills"] = new[] { Model.IsActive ? ("Ativa", "success") : ("Inativa", "error") };
 }
 
-<h1>Editar oportunidade</h1>
+@section PageActions {
+    <a class="btn btn-secondary" asp-action="Details" asp-route-id="@id">Ver detalhes</a>
+}
 
-<form asp-action="Edit" asp-route-id="@Context.Request.RouteValues["id"]" method="post">
-    <div asp-validation-summary="All"></div>
+<form asp-action="Edit" asp-route-id="@id" method="post" class="card form-card">
+    <partial name="_ValidationSummary" />
 
-    @* A empresa não se edita; vai escondida para o POST poder refazer a dropdown de contactos *@
-    <input type="hidden" name="companyId" value="@ViewBag.CompanyId" />
+    <div class="form-grid">
+        <div class="form-field form-field--full">
+            <label asp-for="Title">Título</label>
+            <input asp-for="Title" />
+            <partial name="_FieldError" model='"Title"' />
+        </div>
 
-    @if (ViewBag.CompanyName != null)
-    {
-        <p>Empresa: <strong>@ViewBag.CompanyName</strong></p>
-    }
+        @if (ViewBag.CompanyName != null)
+        {
+            <div class="form-field">
+                <span class="form-label">Empresa</span>
+                <p class="form-static">@ViewBag.CompanyName</p>
+            </div>
+        }
 
-    <p>
-        <label asp-for="Title">Título</label><br />
-        <input asp-for="Title" />
-        <span asp-validation-for="Title"></span>
-    </p>
+        <div class="form-field">
+            <label asp-for="ContactId">Contacto <span class="form-label__optional">(opcional)</span></label>
+            <select asp-for="ContactId" asp-items="(SelectList)ViewBag.Contacts">
+                <option value="">Sem contacto</option>
+            </select>
+            <partial name="_FieldError" model='"ContactId"' />
+        </div>
 
-    <p>
-        <label asp-for="ContactId">Contacto</label><br />
-        <select asp-for="ContactId" asp-items="(SelectList)ViewBag.Contacts">
-            <option value="">-- Sem contacto --</option>
-        </select>
-        <span asp-validation-for="ContactId"></span>
-    </p>
+        <div class="form-field">
+            <label asp-for="Amount">Valor (€)</label>
+            <input asp-for="Amount" inputmode="decimal" placeholder="2500,00" aria-describedby="Amount-ajuda" />
+            <span class="form-help" id="Amount-ajuda">Usa vírgula, ex.: 3200,50</span>
+            <partial name="_FieldError" model='"Amount"' />
+        </div>
 
-    <p>
-        <label asp-for="Amount">Valor (€)</label><br />
-        <input asp-for="Amount" />
-        <span asp-validation-for="Amount"></span>
-    </p>
+        <div class="form-field">
+            <label asp-for="ExpectedCloseDate">Fecho previsto <span class="form-label__optional">(opcional)</span></label>
+            <input asp-for="ExpectedCloseDate" type="date" />
+            <partial name="_FieldError" model='"ExpectedCloseDate"' />
+        </div>
 
-    <p>
-        <label asp-for="ExpectedCloseDate">Fecho previsto</label><br />
-        <input asp-for="ExpectedCloseDate" />
-        <span asp-validation-for="ExpectedCloseDate"></span>
-    </p>
-
-    <p>
-        <label asp-for="Notes">Notas</label><br />
-        <textarea asp-for="Notes" rows="4" cols="40"></textarea>
-        <span asp-validation-for="Notes"></span>
-    </p>
+        <div class="form-field form-field--full">
+            <label asp-for="Notes">Notas <span class="form-label__optional">(opcional)</span></label>
+            <textarea asp-for="Notes" rows="4"></textarea>
+            <partial name="_FieldError" model='"Notes"' />
+        </div>
+    </div>
 
     @if (User.IsInRole("Gestor"))
     {
-        <p>
-            <label asp-for="IsActive">Ativa</label>
-            <input asp-for="IsActive" />
-        </p>
+        <div class="form-check-group">
+            <div class="form-check">
+                <input asp-for="IsActive" />
+                <label asp-for="IsActive">Oportunidade ativa</label>
+            </div>
+        </div>
     }
     else
     {
@@ -63,8 +79,8 @@
         <input type="hidden" asp-for="IsActive" />
     }
 
-    <p>
-        <button type="submit">Guardar</button>
-        <a asp-action="Index">Cancelar</a>
-    </p>
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary" data-loading-text="A guardar...">Guardar alterações</button>
+        <a class="btn btn-secondary" asp-action="Details" asp-route-id="@id">Cancelar</a>
+    </div>
 </form>

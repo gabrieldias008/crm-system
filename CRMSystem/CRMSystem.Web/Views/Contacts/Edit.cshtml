@@ -1,59 +1,78 @@
-﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
 @model CRMSystem.Web.Models.Contacts.ContactEditViewModel
 
 @{
     ViewData["Title"] = "Editar contacto";
+    var id = Context.Request.RouteValues["id"];
+    ViewData["Breadcrumbs"] = new (string Text, string? Href)[]
+    {
+        ("Contactos", Url.Action("Index")),
+        (Model.FullName, Url.Action("Details", new { id })),
+        ("Editar", null)
+    };
+    var pills = new List<(string Text, string Tone)> { Model.IsActive ? ("Ativo", "success") : ("Inativo", "error") };
+    if (Model.IsPrimary)
+    {
+        pills.Add(("Principal", "info"));
+    }
+    ViewData["HeaderPills"] = pills;
 }
 
-<h1>Editar contacto</h1>
+@section PageActions {
+    <a class="btn btn-secondary" asp-action="Details" asp-route-id="@id">Ver detalhes</a>
+}
 
-<form asp-action="Edit" asp-route-id="@Context.Request.RouteValues["id"]" method="post">
-    <div asp-validation-summary="All"></div>
+<form asp-action="Edit" asp-route-id="@id" method="post" class="card form-card">
+    <partial name="_ValidationSummary" />
 
-    <p>
-        <label asp-for="FullName">Nome</label><br />
-        <input asp-for="FullName" />
-        <span asp-validation-for="FullName"></span>
-    </p>
+    <div class="form-grid">
+            <div class="form-field">
+                <label asp-for="FullName">Nome</label>
+                <input asp-for="FullName" placeholder="Ana Silva" />
+                <partial name="_FieldError" model='"FullName"' />
+            </div>
 
-    <p>
-        <label asp-for="JobTitle">Cargo</label><br />
-        <input asp-for="JobTitle" />
-        <span asp-validation-for="JobTitle"></span>
-    </p>
+            <div class="form-field">
+                <label asp-for="JobTitle">Cargo <span class="form-label__optional">(opcional)</span></label>
+                <input asp-for="JobTitle" placeholder="Diretora comercial" />
+                <partial name="_FieldError" model='"JobTitle"' />
+            </div>
 
-    <p>
-        <label asp-for="Email"></label><br />
-        <input asp-for="Email" />
-        <span asp-validation-for="Email"></span>
-    </p>
+            <div class="form-field">
+                <label asp-for="Email">Email <span class="form-label__optional">(opcional)</span></label>
+                <input asp-for="Email" placeholder="nome@empresa.pt" />
+                <partial name="_FieldError" model='"Email"' />
+            </div>
 
-    <p>
-        <label asp-for="PhoneNumber">Telefone</label><br />
-        <input asp-for="PhoneNumber" />
-        <span asp-validation-for="PhoneNumber"></span>
-    </p>
+            <div class="form-field">
+                <label asp-for="PhoneNumber">Telefone <span class="form-label__optional">(opcional)</span></label>
+                <input asp-for="PhoneNumber" placeholder="+351 910 000 000" />
+                <partial name="_FieldError" model='"PhoneNumber"' />
+            </div>
+    </div>
 
-    <p>
-        <label asp-for="IsPrimary">Contacto principal</label>
-        <input asp-for="IsPrimary" />
-    </p>
+    <div class="form-check-group">
+        <div class="form-check">
+            <input asp-for="IsPrimary" />
+            <label asp-for="IsPrimary">Contacto principal</label>
+        </div>
 
-    @if (User.IsInRole("Gestor"))
-    {
-        <p>
-            <label asp-for="IsActive">Ativo</label>
-            <input asp-for="IsActive" />
-        </p>
-    }
-    else
-    {
-        @* Comercial não altera o estado: preserva o valor atual para a API não o ler como alteração *@
-        <input type="hidden" asp-for="IsActive" />
-    }
+        @if (User.IsInRole("Gestor"))
+        {
+            <div class="form-check">
+                <input asp-for="IsActive" />
+                <label asp-for="IsActive">Contacto ativo</label>
+            </div>
+        }
+        else
+        {
+            @* Comercial não altera o estado: preserva o valor atual para a API não o ler como alteração *@
+            <input type="hidden" asp-for="IsActive" />
+        }
+    </div>
+    <p class="form-help">Ao marcar este contacto como principal, o contacto principal anterior da empresa deixa de o ser.</p>
 
-    <p>
-        <button type="submit">Guardar</button>
-        <a asp-action="Index">Cancelar</a>
-    </p>
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary" data-loading-text="A guardar...">Guardar alterações</button>
+        <a class="btn btn-secondary" asp-action="Details" asp-route-id="@id">Cancelar</a>
+    </div>
 </form>

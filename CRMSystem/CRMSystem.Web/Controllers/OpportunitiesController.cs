@@ -45,27 +45,6 @@ namespace CRMSystem.Web.Controllers
             return companies;
         }
 
-        // Preenche as dropdowns de empresas e contactos. Devolve falso se a sessão expirar (401).
-        private async Task<bool> LoadDropdownsAsync()
-        {
-            var companies = await LoadCompaniesAsync();
-            var contacts = await LoadContactsAsync();
-
-            if (companies == null || contacts == null)
-            {
-                return false;
-            }
-
-            ViewBag.Companies = new SelectList(companies, "CompanyId", "CompanyName");
-
-            // Texto "Nome (Empresa)" para distinguir contactos de empresas diferentes
-            ViewBag.Contacts = new SelectList(
-                contacts.Select(c => new { c.ContactId, Label = $"{c.FullName} ({c.CompanyName})" }),
-                "ContactId", "Label");
-
-            return true;
-        }
-
         private async Task<List<ContactViewModel>?> LoadContactsAsync()
         {
             var client = _httpClientFactory.CreateClient("CRMApi");
@@ -84,6 +63,54 @@ namespace CRMSystem.Web.Controllers
             return contacts;
         }
 
+        // Vai buscar as fases. Unauthorized = true se a sessão expirou (401).
+        // Noutros erros devolve uma lista vazia, para a página abrir na mesma.
+        private async Task<(List<StageViewModel>? Stages, bool Unauthorized)> LoadStagesAsync()
+        {
+            var client = _httpClientFactory.CreateClient("CRMApi");
+
+            try
+            {
+                var stages = await client.GetFromJsonAsync<List<StageViewModel>>("api/stages");
+                return (stages ?? new List<StageViewModel>(), false);
+            }
+            catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                return (null, true);
+            }
+            catch (HttpRequestException)
+            {
+                return (new List<StageViewModel>(), false);
+            }
+        }
+
+        // Preenche as dropdowns de empresas e contactos. Devolve falso se a sessão expirar (401).
+        private async Task<bool> LoadDropdownsAsync()
+        {
+            var companies = await LoadCompaniesAsync();
+            var contacts = await LoadContactsAsync();
+
+            if (companies == null || contacts == null)
+            {
+                return false;
+            }
+
+            ViewBag.Companies = new SelectList(companies, "CompanyId", "CompanyName");
+
+            // Texto "Nome (Empresa)" para distinguir contactos de empresas diferentes
+            ViewBag.Contacts = new SelectList(
+                contacts.Select(c => new { c.ContactId, Label = $"{c.FullName} ({c.CompanyName})" }),
+                "ContactId", "Label");
+
+            // O SelectList não deixa a View ler a empresa de cada contacto.
+            // Esta lista permite ao JavaScript filtrar os contactos pela empresa escolhida.
+            ViewBag.ContactCompanies = contacts
+                .Select(c => new { contactId = c.ContactId, companyId = c.CompanyId })
+                .ToList();
+
+            return true;
+        }
+
         // Preenche a dropdown de contactos só com os da empresa da oportunidade. Devolve falso se a sessão expirar (401).
         private async Task<bool> LoadContactsForCompanyAsync(int companyId)
         {
@@ -100,6 +127,60 @@ namespace CRMSystem.Web.Controllers
                 "ContactId", "Label");
 
             return true;
+        }
+
+        // Vai buscar a oportunidade e prepara o ViewBag do Editar (empresa, fase e contactos).
+        // Usa os dados da API e não do formulário, por isso funciona também depois de um erro no POST.
+        // Devolve um resultado de erro (login, 404 ou lista) ou a oportunidade se correu tudo bem.
+        private async Task<(IActionResult? Error, OpportunityViewModel? Oppo)> LoadEditContextAsync(int id)
+        {
+            var client = _httpClientFactory.CreateClient("CRMApi");
+            var response = await client.GetAsync($"api/opportunities/{id}");
+
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                return (await RedirectToLogin(), null);
+            }
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return (NotFound(), null);
+            }
+            if (!response.IsSuccessStatusCode)
+            {
+                TempData["Error"] = "Não foi possível carregar os detalhes da oportunidade. Tenta novamente mais tarde.";
+                return (RedirectToAction(nameof(Index)), null);
+            }
+
+            var oppo = await response.Content.ReadFromJsonAsync<OpportunityViewModel>();
+
+            if (oppo == null)
+            {
+                return (NotFound(), null);
+            }
+
+            ViewBag.CompanyId = oppo.CompanyId;
+            ViewBag.CompanyName = oppo.CompanyName;
+            ViewBag.StageName = oppo.StageName;
+
+            if (!await LoadContactsForCompanyAsync(oppo.CompanyId))
+            {
+                return (await RedirectToLogin(), null);
+            }
+
+            return (null, oppo);
+        }
+
+        // Volta a mostrar o formulário de edição (depois de um erro), com o ViewBag preenchido.
+        private async Task<IActionResult> EditViewAsync(int id, OpportunityEditViewModel model)
+        {
+            var (error, _) = await LoadEditContextAsync(id);
+
+            if (error != null)
+            {
+                return error;
+            }
+
+            return View(model);
         }
 
         public async Task<IActionResult> Index()
@@ -122,8 +203,23 @@ namespace CRMSystem.Web.Controllers
             {
                 return await RedirectToLogin();
             }
+            catch (HttpRequestException)
+            {
+                TempData["Error"] = "Não foi possível carregar as oportunidades. Tenta novamente mais tarde.";
+                oppo = new List<OpportunityViewModel>();
+            }
 
-            return View(oppo);
+            // As fases servem ao Kanban, que precisa de todas as colunas mesmo vazias.
+            var (stages, unauthorized) = await LoadStagesAsync();
+
+            if (unauthorized)
+            {
+                return await RedirectToLogin();
+            }
+
+            ViewBag.Stages = stages;
+
+            return View(oppo ?? new List<OpportunityViewModel>());
         }
 
         public async Task<IActionResult> Details(int id)
@@ -151,15 +247,13 @@ namespace CRMSystem.Web.Controllers
                 return NotFound();
             }
 
-            List<StageViewModel>? stages;
-            try
-            {
-                stages = await client.GetFromJsonAsync<List<StageViewModel>>("api/stages");
-            }
-            catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
+            var (stages, unauthorized) = await LoadStagesAsync();
+
+            if (unauthorized)
             {
                 return await RedirectToLogin();
             }
+
             ViewBag.Stages = new SelectList(stages, "StageId", "Name", oppo.StageId);
 
             return View(oppo);
@@ -219,34 +313,16 @@ namespace CRMSystem.Web.Controllers
 
         public async Task<IActionResult> Edit(int id)
         {
-            var client = _httpClientFactory.CreateClient("CRMApi");
+            var (error, oppo) = await LoadEditContextAsync(id);
 
-            var response = await client.GetAsync($"api/opportunities/{id}");
-
-            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            if (error != null)
             {
-                return await RedirectToLogin();
-            }
-            if (response.StatusCode == HttpStatusCode.NotFound)
-            {
-                return NotFound();
-            }
-            if (!response.IsSuccessStatusCode)
-            {
-                TempData["Error"] = "Não foi possível carregar os detalhes da oportunidade. Tenta novamente mais tarde.";
-                return RedirectToAction(nameof(Index));
-            }
-
-            var oppo = await response.Content.ReadFromJsonAsync<OpportunityViewModel>();
-
-            if (oppo == null)
-            {
-                return NotFound();
+                return error;
             }
 
             var editModel = new OpportunityEditViewModel
             {
-                Title = oppo.Title,
+                Title = oppo!.Title,
                 ContactId = oppo.ContactId,
                 Amount = oppo.Amount,
                 ExpectedCloseDate = oppo.ExpectedCloseDate,
@@ -254,30 +330,17 @@ namespace CRMSystem.Web.Controllers
                 IsActive = oppo.IsActive
             };
 
-            ViewBag.CompanyId = oppo.CompanyId;
-            ViewBag.CompanyName = oppo.CompanyName;
-
-            if (!await LoadContactsForCompanyAsync(oppo.CompanyId))
-            {
-                return await RedirectToLogin();
-            }
-
             return View(editModel);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Edit(int id, int companyId, OpportunityEditViewModel model)
+        public async Task<IActionResult> Edit(int id, OpportunityEditViewModel model)
         {
             var client = _httpClientFactory.CreateClient("CRMApi");
 
             if (!ModelState.IsValid)
             {
-                ViewBag.CompanyId = companyId;
-                if (!await LoadContactsForCompanyAsync(companyId))
-                {
-                    return await RedirectToLogin();
-                }
-                return View(model);
+                return await EditViewAsync(id, model);
             }
 
             var response = await client.PutAsJsonAsync($"api/opportunities/{id}", model);
@@ -295,23 +358,13 @@ namespace CRMSystem.Web.Controllers
             if (response.StatusCode == HttpStatusCode.Forbidden)
             {
                 ModelState.AddModelError("", "Só o responsável pela oportunidade ou um Gestor pode editá-la.");
-                ViewBag.CompanyId = companyId;
-                if (!await LoadContactsForCompanyAsync(companyId))
-                {
-                    return await RedirectToLogin();
-                }
-                return View(model);
+                return await EditViewAsync(id, model);
             }
 
             if (!response.IsSuccessStatusCode)
             {
                 ModelState.AddModelError("", "Não foi possível editar a oportunidade. Verifica os dados e tenta novamente.");
-                ViewBag.CompanyId = companyId;
-                if (!await LoadContactsForCompanyAsync(companyId))
-                {
-                    return await RedirectToLogin();
-                }
-                return View(model);
+                return await EditViewAsync(id, model);
             }
 
             TempData["Success"] = "Oportunidade editada com sucesso.";

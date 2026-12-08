@@ -1,54 +1,67 @@
-﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
 @model CRMSystem.Web.Models.Contacts.ContactCreateViewModel
 
 @{
     ViewData["Title"] = "Novo contacto";
+    ViewData["Breadcrumbs"] = new (string Text, string? Href)[]
+    {
+        ("Contactos", Url.Action("Index")),
+        ("Novo contacto", null)
+    };
+
+    // Vindo do menu de contexto de uma lista: pré-seleciona os valores da ligação (só no GET, para não apagar o que foi submetido)
+    if (HttpMethods.IsGet(Context.Request.Method))
+    {
+        if (int.TryParse(Context.Request.Query["companyId"], out var companyId)) { Model.CompanyId = companyId; }
+    }
 }
 
-<h1>Novo contacto</h1>
+<form asp-action="Create" method="post" class="card form-card">
+    <partial name="_ValidationSummary" />
 
-<form asp-action="Create" method="post">
-    <div asp-validation-summary="All"></div>
+    <div class="form-grid">
+        <div class="form-field form-field--full">
+            <label asp-for="CompanyId">Empresa</label>
+            <select asp-for="CompanyId" asp-items="ViewBag.Companies">
+                <option value="">Selecionar empresa</option>
+            </select>
+            <partial name="_FieldError" model='"CompanyId"' />
+        </div>
 
-    <p>
-        <label asp-for="CompanyId">Empresa</label><br />
-        <select asp-for="CompanyId" asp-items="ViewBag.Companies">
-            <option value="">-- Selecionar --</option>
-        </select>
-        <span asp-validation-for="CompanyId"></span>
-    </p>
+            <div class="form-field">
+                <label asp-for="FullName">Nome</label>
+                <input asp-for="FullName" placeholder="Ana Silva" />
+                <partial name="_FieldError" model='"FullName"' />
+            </div>
 
-    <p>
-        <label asp-for="FullName">Nome</label><br />
-        <input asp-for="FullName" />
-        <span asp-validation-for="FullName"></span>
-    </p>
+            <div class="form-field">
+                <label asp-for="JobTitle">Cargo <span class="form-label__optional">(opcional)</span></label>
+                <input asp-for="JobTitle" placeholder="Diretora comercial" />
+                <partial name="_FieldError" model='"JobTitle"' />
+            </div>
 
-    <p>
-        <label asp-for="JobTitle">Cargo</label><br />
-        <input asp-for="JobTitle" />
-        <span asp-validation-for="JobTitle"></span>
-    </p>
+            <div class="form-field">
+                <label asp-for="Email">Email <span class="form-label__optional">(opcional)</span></label>
+                <input asp-for="Email" placeholder="nome@empresa.pt" />
+                <partial name="_FieldError" model='"Email"' />
+            </div>
 
-    <p>
-        <label asp-for="Email"></label><br />
-        <input asp-for="Email" />
-        <span asp-validation-for="Email"></span>
-    </p>
+            <div class="form-field">
+                <label asp-for="PhoneNumber">Telefone <span class="form-label__optional">(opcional)</span></label>
+                <input asp-for="PhoneNumber" placeholder="+351 910 000 000" />
+                <partial name="_FieldError" model='"PhoneNumber"' />
+            </div>
+    </div>
 
-    <p>
-        <label asp-for="PhoneNumber">Telefone</label><br />
-        <input asp-for="PhoneNumber" />
-        <span asp-validation-for="PhoneNumber"></span>
-    </p>
+    <div>
+        <div class="form-check">
+            <input asp-for="IsPrimary" />
+            <label asp-for="IsPrimary">Contacto principal</label>
+        </div>
+        <p class="form-help">Ao marcar este contacto como principal, o contacto principal anterior da empresa deixa de o ser.</p>
+    </div>
 
-    <p>
-        <label asp-for="IsPrimary">Contacto principal</label>
-        <input asp-for="IsPrimary" />
-    </p>
-
-    <p>
-        <button type="submit">Guardar</button>
-        <a asp-action="Index">Cancelar</a>
-    </p>
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Guardar contacto</button>
+        <a class="btn btn-secondary" asp-action="Index">Cancelar</a>
+    </div>
 </form>

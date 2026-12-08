@@ -1,0 +1,23 @@
+@* Model: lista de (texto, ligação); o último item é a página atual *@
+@model IEnumerable<(string Text, string? Href)>
+@{
+    var items = Model.ToList();
+}
+<nav aria-label="Localização">
+    <ol class="breadcrumbs">
+        @for (var i = 0; i < items.Count; i++)
+        {
+            var isLast = i == items.Count - 1;
+            <li>
+                @if (!isLast && items[i].Href != null)
+                {
+                    <a href="@items[i].Href">@items[i].Text</a>
+                }
+                else
+                {
+                    <span aria-current="@(isLast ? "page" : null)">@items[i].Text</span>
+                }
+            </li>
+        }
+    </ol>
+</nav>

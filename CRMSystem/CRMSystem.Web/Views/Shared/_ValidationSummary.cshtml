@@ -1,0 +1,22 @@
+@* Resumo no topo do formulário: mensagens gerais da página e aviso para os campos com erro *@
+@{
+    var general = ViewData.ModelState.TryGetValue(string.Empty, out var entry)
+        ? entry.Errors.Select(e => e.ErrorMessage).ToList()
+        : new List<string>();
+    var hasFieldErrors = ViewData.ModelState.Any(kv => kv.Key != string.Empty && kv.Value.Errors.Count > 0);
+}
+@if (general.Count > 0 || hasFieldErrors)
+{
+    <div class="validation-summary-errors" role="alert">
+        <ul>
+            @foreach (var message in general)
+            {
+                <li>@message</li>
+            }
+            @if (hasFieldErrors)
+            {
+                <li>Corrige os campos assinalados.</li>
+            }
+        </ul>
+    </div>
+}

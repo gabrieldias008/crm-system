@@ -1,55 +1,80 @@
-﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
 @model CRMSystem.Web.Models.Opportunities.OpportunityCreateViewModel
 
 @{
     ViewData["Title"] = "Nova oportunidade";
+    ViewData["Breadcrumbs"] = new (string Text, string? Href)[]
+    {
+        ("Oportunidades", Url.Action("Index")),
+        ("Nova oportunidade", null)
+    };
+
+    // O modelo novo traz 0 e o campo abria com "0,00": o texto escrito juntava-se a esse valor (ex.: "3200.500,00").
+    // Fica vazio na primeira abertura; depois de um erro mostra exatamente o que foi escrito.
+    var amountValue = ViewData.ModelState.TryGetValue("Amount", out var amountState) && amountState.AttemptedValue != null
+        ? amountState.AttemptedValue
+        : (Model.Amount == 0 ? "" : Model.Amount.ToString("0.00", CultureInfo.GetCultureInfo("pt-PT")));
+
+    // Vindo do menu de contexto de uma lista: pré-seleciona os valores da ligação (só no GET, para não apagar o que foi submetido)
+    if (HttpMethods.IsGet(Context.Request.Method))
+    {
+        if (int.TryParse(Context.Request.Query["companyId"], out var companyId)) { Model.CompanyId = companyId; }
+        if (int.TryParse(Context.Request.Query["contactId"], out var contactId)) { Model.ContactId = contactId; }
+    }
 }
 
-<h1>Nova oportunidade</h1>
+<form asp-action="Create" method="post" class="card form-card">
+    <partial name="_ValidationSummary" />
 
-<form asp-action="Create" method="post">
-    <div asp-validation-summary="All"></div>
+    <div class="form-grid">
+        <div class="form-field form-field--full">
+            <label asp-for="Title">Título</label>
+            <input asp-for="Title" placeholder="Renovação do contrato anual" />
+            <partial name="_FieldError" model='"Title"' />
+        </div>
 
-    <p>
-        <label asp-for="Title">Título</label><br />
-        <input asp-for="Title" />
-        <span asp-validation-for="Title"></span>
-    </p>
+        <div class="form-field">
+            <label asp-for="CompanyId">Empresa</label>
+            <select asp-for="CompanyId" asp-items="(SelectList)ViewBag.Companies"></select>
+            <partial name="_FieldError" model='"CompanyId"' />
+        </div>
 
-    <p>
-        <label asp-for="CompanyId">Empresa</label><br />
-        <select asp-for="CompanyId" asp-items="(SelectList)ViewBag.Companies"></select>
-        <span asp-validation-for="CompanyId"></span>
-    </p>
+        <div class="form-field">
+            <label asp-for="ContactId">Contacto <span class="form-label__optional">(opcional)</span></label>
+            @* O site.js mostra só os contactos da empresa escolhida, a partir do JSON abaixo *@
+            <select asp-for="ContactId" asp-items="(SelectList)ViewBag.Contacts"
+                    data-filter-by="CompanyId" data-filter-map="contactos-empresas">
+                <option value="">Sem contacto</option>
+            </select>
+            @if (ViewBag.ContactCompanies != null)
+            {
+                <script type="application/json" id="contactos-empresas">@Json.Serialize(ViewBag.ContactCompanies)</script>
+            }
+            <span class="form-help">Tem de ser um contacto da empresa escolhida.</span>
+            <partial name="_FieldError" model='"ContactId"' />
+        </div>
 
-    <p>
-        <label asp-for="ContactId">Contacto (opcional, tem de ser da empresa escolhida)</label><br />
-        <select asp-for="ContactId" asp-items="(SelectList)ViewBag.Contacts">
-            <option value="">-- Sem contacto --</option>
-        </select>
-        <span asp-validation-for="ContactId"></span>
-    </p>
+        <div class="form-field">
+            <label asp-for="Amount">Valor (€)</label>
+            <input asp-for="Amount" value="@amountValue" inputmode="decimal" placeholder="2500,00" aria-describedby="Amount-ajuda" />
+            <span class="form-help" id="Amount-ajuda">Usa vírgula, ex.: 3200,50</span>
+            <partial name="_FieldError" model='"Amount"' />
+        </div>
 
-    <p>
-        <label asp-for="Amount">Valor (€)</label><br />
-        <input asp-for="Amount" />
-        <span asp-validation-for="Amount"></span>
-    </p>
+        <div class="form-field">
+            <label asp-for="ExpectedCloseDate">Fecho previsto <span class="form-label__optional">(opcional)</span></label>
+            <input asp-for="ExpectedCloseDate" type="date" />
+            <partial name="_FieldError" model='"ExpectedCloseDate"' />
+        </div>
 
-    <p>
-        <label asp-for="ExpectedCloseDate">Fecho previsto</label><br />
-        <input asp-for="ExpectedCloseDate" />
-        <span asp-validation-for="ExpectedCloseDate"></span>
-    </p>
+        <div class="form-field form-field--full">
+            <label asp-for="Notes">Notas <span class="form-label__optional">(opcional)</span></label>
+            <textarea asp-for="Notes" rows="4"></textarea>
+            <partial name="_FieldError" model='"Notes"' />
+        </div>
+    </div>
 
-    <p>
-        <label asp-for="Notes">Notas</label><br />
-        <textarea asp-for="Notes" rows="4" cols="40"></textarea>
-        <span asp-validation-for="Notes"></span>
-    </p>
-
-    <p>
-        <button type="submit">Guardar</button>
-        <a asp-action="Index">Cancelar</a>
-    </p>
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Guardar oportunidade</button>
+        <a class="btn btn-secondary" asp-action="Index">Cancelar</a>
+    </div>
 </form>

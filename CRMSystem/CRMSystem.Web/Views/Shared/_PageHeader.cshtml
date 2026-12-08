@@ -1,0 +1,40 @@
+@* Título, breadcrumbs e subtítulo da página, definidos por cada View em ViewData *@
+@{
+    var breadcrumbs = ViewData["Breadcrumbs"] as IEnumerable<(string Text, string? Href)>;
+    var subtitle = ViewData["Subtitle"] as string;
+    // Etiquetas opcionais por baixo do título: fase (com ligação para a mudar) e estados
+    var stage = ViewData["HeaderStage"] as string;
+    var stageLink = ViewData["HeaderStageLink"] as string;
+    var pills = ViewData["HeaderPills"] as IEnumerable<(string Text, string Tone)>;
+}
+<div>
+    @if (breadcrumbs != null)
+    {
+        <partial name="_Breadcrumbs" model="breadcrumbs" />
+    }
+    <h1>@ViewData["Title"]</h1>
+    @if (subtitle != null)
+    {
+        <p class="page-header__subtitle">@subtitle</p>
+    }
+    @if (stage != null || stageLink != null || pills != null)
+    {
+        <div class="page-header__meta">
+            @if (stage != null)
+            {
+                <partial name="_StagePill" model="stage" />
+            }
+            @if (pills != null)
+            {
+                foreach (var pill in pills)
+                {
+                    <partial name="_StatusPill" model="pill" />
+                }
+            }
+            @if (stageLink != null)
+            {
+                <a href="@stageLink">Mudar fase</a>
+            }
+        </div>
+    }
+</div>

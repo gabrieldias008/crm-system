@@ -1,48 +1,99 @@
-﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
 @model CRMSystem.Web.Models.Companies.CompanyViewModel
 
 @{
-    ViewData["Title"] = "Detalhe da empresa";
+    ViewData["Title"] = Model.CompanyName;
+    ViewData["Breadcrumbs"] = new (string Text, string? Href)[]
+    {
+        ("Empresas", Url.Action("Index")),
+        (Model.CompanyName, null)
+    };
+    var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+    var canEdit = User.IsInRole("Gestor") || Model.OwnerId.ToString() == currentUserId;
 }
 
-<h1>@Model.CompanyName</h1>
+@section PageActions {
+    @if (canEdit)
+    {
+        <a class="btn btn-secondary" asp-action="Edit" asp-route-id="@Model.CompanyId">Editar empresa</a>
+    }
+    @if (User.IsInRole("Gestor") && Model.IsActive)
+    {
+        <form asp-action="Deactivate" asp-route-id="@Model.CompanyId" method="post"
+              data-confirm="Desativar esta empresa? Fica marcada como inativa e deixa de aparecer nos formulários e nas listas dos comerciais.">
+            <button type="submit" class="btn btn-danger" data-loading-text="A desativar...">Desativar</button>
+        </form>
+    }
+}
 
-<dl>
-    <dt>Área</dt>
-    <dd>@Model.AreaName</dd>
+<div class="grid grid--2">
+    <section class="card">
+        <div class="card__header">
+            <h2>Dados gerais</h2>
+            <partial name="_StatusPill" model='Model.IsActive ? ("Ativa", "success") : ("Inativa", "error")' />
+        </div>
+        <dl class="detail-list">
+            <dt>Área</dt>
+            <dd>@Model.AreaName</dd>
 
-    <dt>Responsável</dt>
-    <dd>@Model.OwnerName</dd>
+            <dt>Responsável</dt>
+            <dd>@Model.OwnerName</dd>
 
-    <dt>Estado</dt>
-    <dd>@(Model.IsActive ? "Ativa" : "Inativa")</dd>
+            <dt>Criada em</dt>
+            <dd>@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</dd>
+        </dl>
+    </section>
 
-    <dt>Criada em</dt>
-    <dd>@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</dd>
+    <section class="card">
+        <div class="card__header">
+            <h2>Contactos da empresa</h2>
+        </div>
+        <dl class="detail-list">
+            <dt>Telefone</dt>
+            <dd>@(Model.PhoneNumber ?? "-")</dd>
 
-    <dt>Morada</dt>
-    <dd>@Model.StreetAddress</dd>
+            <dt>Email</dt>
+            <dd>
+                @if (Model.Email != null)
+                {
+                    <a href="mailto:@Model.Email">@Model.Email</a>
+                }
+                else
+                {
+                    <span>-</span>
+                }
+            </dd>
 
-    <dt>Código postal</dt>
-    <dd>@Model.PostalCode</dd>
+            <dt>Website</dt>
+            <dd>
+                @* Só gera ligação para endereços http(s), para não abrir esquemas inesperados *@
+                @if (Model.Website != null && Model.Website.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+                {
+                    <a href="@Model.Website" target="_blank" rel="noopener noreferrer">@Model.Website</a>
+                }
+                else
+                {
+                    <span>@(Model.Website ?? "-")</span>
+                }
+            </dd>
+        </dl>
+    </section>
 
-    <dt>Cidade</dt>
-    <dd>@Model.City</dd>
+    <section class="card">
+        <div class="card__header">
+            <h2>Morada</h2>
+        </div>
+        <dl class="detail-list">
+            <dt>Morada</dt>
+            <dd>@(Model.StreetAddress ?? "-")</dd>
 
-    <dt>País</dt>
-    <dd>@Model.Country</dd>
+            <dt>Código postal</dt>
+            <dd>@(Model.PostalCode ?? "-")</dd>
 
-    <dt>Telefone</dt>
-    <dd>@Model.PhoneNumber</dd>
+            <dt>Cidade</dt>
+            <dd>@(Model.City ?? "-")</dd>
 
-    <dt>Email</dt>
-    <dd>@Model.Email</dd>
-
-    <dt>Website</dt>
-    <dd>@Model.Website</dd>
-</dl>
-
-<p>
-    <a asp-action="Edit" asp-route-id="@Model.CompanyId">Editar</a> |
-    <a asp-action="Index">Voltar</a>
-</p>
+            <dt>País</dt>
+            <dd>@(Model.Country ?? "-")</dd>
+        </dl>
+    </section>
+</div>

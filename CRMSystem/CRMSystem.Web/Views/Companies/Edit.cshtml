@@ -1,77 +1,96 @@
-﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
 @model CRMSystem.Web.Models.Companies.CompanyEditViewModel
 
 @{
     ViewData["Title"] = "Editar empresa";
+    var id = Context.Request.RouteValues["id"];
+    ViewData["Breadcrumbs"] = new (string Text, string? Href)[]
+    {
+        ("Empresas", Url.Action("Index")),
+        (Model.CompanyName, Url.Action("Details", new { id })),
+        ("Editar", null)
+    };
+    ViewData["HeaderPills"] = new[] { Model.IsActive ? ("Ativa", "success") : ("Inativa", "error") };
 }
 
-<h1>Editar empresa</h1>
+@section PageActions {
+    <a class="btn btn-secondary" asp-action="Details" asp-route-id="@id">Ver detalhes</a>
+}
 
-<form asp-action="Edit" asp-route-id="@Context.Request.RouteValues["id"]" method="post">
-    <div asp-validation-summary="All"></div>
+<form asp-action="Edit" asp-route-id="@id" method="post" class="card form-card">
+    <partial name="_ValidationSummary" />
 
-    <p>
-        <label asp-for="CompanyName"></label><br />
-        <input asp-for="CompanyName" />
-        <span asp-validation-for="CompanyName"></span>
-    </p>
+        <div class="form-grid">
+            <h2 class="form-section-title">Dados gerais</h2>
 
-    <p>
-        <label asp-for="AreaId">Área</label><br />
-        <select asp-for="AreaId" asp-items="ViewBag.Areas">
-            <option value="">-- Selecionar --</option>
-        </select>
-        <span asp-validation-for="AreaId"></span>
-    </p>
+            <div class="form-field">
+                <label asp-for="CompanyName">Nome</label>
+                <input asp-for="CompanyName" placeholder="Empresa Exemplo, Lda." />
+                <partial name="_FieldError" model='"CompanyName"' />
+            </div>
 
-    <p>
-        <label asp-for="StreetAddress"></label><br />
-        <input asp-for="StreetAddress" />
-        <span asp-validation-for="StreetAddress"></span>
-    </p>
+            <div class="form-field">
+                <label asp-for="AreaId">Área</label>
+                <select asp-for="AreaId" asp-items="ViewBag.Areas">
+                    <option value="">Selecionar área</option>
+                </select>
+                <partial name="_FieldError" model='"AreaId"' />
+            </div>
 
-    <p>
-        <label asp-for="PostalCode"></label><br />
-        <input asp-for="PostalCode" />
-        <span asp-validation-for="PostalCode"></span>
-    </p>
+            <h2 class="form-section-title">Contactos da empresa</h2>
 
-    <p>
-        <label asp-for="City"></label><br />
-        <input asp-for="City" />
-        <span asp-validation-for="City"></span>
-    </p>
+            <div class="form-field">
+                <label asp-for="Email">Email <span class="form-label__optional">(opcional)</span></label>
+                <input asp-for="Email" placeholder="geral@empresa.pt" />
+                <partial name="_FieldError" model='"Email"' />
+            </div>
 
-    <p>
-        <label asp-for="Country"></label><br />
-        <input asp-for="Country" />
-        <span asp-validation-for="Country"></span>
-    </p>
+            <div class="form-field">
+                <label asp-for="PhoneNumber">Telefone <span class="form-label__optional">(opcional)</span></label>
+                <input asp-for="PhoneNumber" placeholder="+351 210 000 000" />
+                <partial name="_FieldError" model='"PhoneNumber"' />
+            </div>
 
-    <p>
-        <label asp-for="PhoneNumber"></label><br />
-        <input asp-for="PhoneNumber" />
-        <span asp-validation-for="PhoneNumber"></span>
-    </p>
+            <div class="form-field form-field--full">
+                <label asp-for="Website">Website <span class="form-label__optional">(opcional)</span></label>
+                <input asp-for="Website" placeholder="https://www.empresa.pt" />
+                <partial name="_FieldError" model='"Website"' />
+            </div>
 
-    <p>
-        <label asp-for="Email"></label><br />
-        <input asp-for="Email" />
-        <span asp-validation-for="Email"></span>
-    </p>
+            <h2 class="form-section-title">Morada</h2>
 
-    <p>
-        <label asp-for="Website"></label><br />
-        <input asp-for="Website" />
-        <span asp-validation-for="Website"></span>
-    </p>
+            <div class="form-field form-field--full">
+                <label asp-for="StreetAddress">Morada <span class="form-label__optional">(opcional)</span></label>
+                <input asp-for="StreetAddress" placeholder="Rua Exemplo, 10" />
+                <partial name="_FieldError" model='"StreetAddress"' />
+            </div>
+
+            <div class="form-field">
+                <label asp-for="PostalCode">Código postal <span class="form-label__optional">(opcional)</span></label>
+                <input asp-for="PostalCode" placeholder="1000-001" />
+                <partial name="_FieldError" model='"PostalCode"' />
+            </div>
+
+            <div class="form-field">
+                <label asp-for="City">Cidade <span class="form-label__optional">(opcional)</span></label>
+                <input asp-for="City" placeholder="Lisboa" />
+                <partial name="_FieldError" model='"City"' />
+            </div>
+
+            <div class="form-field">
+                <label asp-for="Country">País <span class="form-label__optional">(opcional)</span></label>
+                <input asp-for="Country" placeholder="Portugal" />
+                <partial name="_FieldError" model='"Country"' />
+            </div>
+        </div>
 
     @if (User.IsInRole("Gestor"))
     {
-        <p>
-            <label asp-for="IsActive">Ativa</label>
-            <input asp-for="IsActive" />
-        </p>
+        <div class="form-check-group">
+            <div class="form-check">
+                <input asp-for="IsActive" />
+                <label asp-for="IsActive">Empresa ativa</label>
+            </div>
+        </div>
     }
     else
     {
@@ -79,8 +98,8 @@
         <input type="hidden" asp-for="IsActive" />
     }
 
-    <p>
-        <button type="submit">Guardar</button>
-        <a asp-action="Index">Cancelar</a>
-    </p>
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary" data-loading-text="A guardar...">Guardar alterações</button>
+        <a class="btn btn-secondary" asp-action="Details" asp-route-id="@id">Cancelar</a>
+    </div>
 </form>

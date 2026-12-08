@@ -1,61 +1,101 @@
-﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
 @model List<CRMSystem.Web.Models.Companies.CompanyViewModel>
 
 @{
     ViewData["Title"] = "Empresas";
     // Id do utilizador autenticado (claim NameIdentifier, guardado no login)
-    var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-}
+    var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-<h1>Empresas</h1>
-
-@if (TempData["Error"] != null)
-{
-    <p>@TempData["Error"]</p>
-}
-
-@if (TempData["Success"] != null)
-{
-    <p>@TempData["Success"]</p>
-}
-
-<p><a asp-action="Create">Nova empresa</a></p>
-
-<table class="table">
-    <thead>
-        <tr>
-            <th>Nome</th>
-            <th>Responsável</th>
-            <th>Área</th>
-            <th>Cidade</th>
-            <th>Email</th>
-            <th>Ativa</th>
-            <th>Ações</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var company in Model)
+    // Atalhos do menu de contexto: ligações que já existem, com a empresa pré-selecionada nos formulários
+    List<(string Text, string Url, bool Post, string? Confirm, bool Danger)> MenuFor(CRMSystem.Web.Models.Companies.CompanyViewModel c)
+    {
+        var menu = new List<(string Text, string Url, bool Post, string? Confirm, bool Danger)>
         {
-            <tr>
-                <td><a asp-action="Details" asp-route-id="@company.CompanyId">@company.CompanyName</a></td>
-                <td>@company.OwnerName</td>
-                <td>@company.AreaName</td>
-                <td>@company.City</td>
-                <td>@company.Email</td>
-                <td>@(company.IsActive ? "Sim" : "Não")</td>
-                <td>
-                    @if (User.IsInRole("Gestor") || company.OwnerId.ToString() == currentUserId)
-                    {
-                        <a asp-action="Edit" asp-route-id="@company.CompanyId">Editar</a>
-                    }
-                    @if (User.IsInRole("Gestor") && company.IsActive)
-                    {
-                        <form asp-action="Deactivate" asp-route-id="@company.CompanyId" method="post" style="display:inline">
-                            <button type="submit">Desativar</button>
-                        </form>
-                    }
-                </td>
-            </tr>
+            ("Ver detalhes", Url.Action("Details", new { id = c.CompanyId })!, false, null, false)
+        };
+        var canEdit = User.IsInRole("Gestor") || c.OwnerId.ToString() == currentUserId;
+        if (canEdit)
+        {
+            menu.Add(("Editar", Url.Action("Edit", new { id = c.CompanyId })!, false, null, false));
         }
-    </tbody>
-</table>
+        if (c.IsActive)
+        {
+            // A API só aceita contactos do dono da empresa ou do Gestor; oportunidades e tarefas são aceites a todos
+            if (canEdit)
+            {
+                menu.Add(("Novo contacto", Url.Action("Create", "Contacts", new { companyId = c.CompanyId })!, false, null, false));
+            }
+            menu.Add(("Nova oportunidade", Url.Action("Create", "Opportunities", new { companyId = c.CompanyId })!, false, null, false));
+            menu.Add(("Nova tarefa", Url.Action("Create", "Tasks", new { companyId = c.CompanyId })!, false, null, false));
+        }
+        if (User.IsInRole("Gestor") && c.IsActive)
+        {
+            menu.Add(("Desativar", Url.Action("Deactivate", new { id = c.CompanyId })!, true,
+                "Desativar esta empresa? Fica marcada como inativa e deixa de aparecer nos formulários e nas listas dos comerciais.", true));
+        }
+        return menu;
+    }
+}
+
+@section PageActions {
+    <a class="btn btn-primary" asp-action="Create">Nova empresa</a>
+}
+
+@if (Model.Count == 0)
+{
+    <div class="card">
+        <partial name="_EmptyState" model='("Ainda não há empresas registadas.", "Criar a primeira empresa", Url.Action("Create"))' />
+    </div>
+}
+else
+{
+    <div class="stack">
+        <div class="toolbar">
+            <partial name="_SearchBox" model='"tabela-empresas"' />
+        </div>
+
+        <div class="table-wrap">
+            <table class="table" id="tabela-empresas">
+                <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>Responsável</th>
+                        <th>Área</th>
+                        <th>Cidade</th>
+                        <th>Email</th>
+                        <th>Estado</th>
+                        <th class="col-actions">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var company in Model)
+                    {
+                        <tr data-context data-context-label="Ações de @company.CompanyName">
+                            <td><a asp-action="Details" asp-route-id="@company.CompanyId" aria-keyshortcuts="Shift+F10">@company.CompanyName</a></td>
+                            <td>@company.OwnerName</td>
+                            <td>@company.AreaName</td>
+                            <td>@company.City</td>
+                            <td>@company.Email</td>
+                            <td><partial name="_StatusPill" model='company.IsActive ? ("Ativa", "success") : ("Inativa", "error")' /></td>
+                            <td class="col-actions">
+                                <div class="actions">
+                                    @if (User.IsInRole("Gestor") || company.OwnerId.ToString() == currentUserId)
+                                    {
+                                        <a class="btn btn-secondary btn-sm" asp-action="Edit" asp-route-id="@company.CompanyId">Editar</a>
+                                    }
+                                    @if (User.IsInRole("Gestor") && company.IsActive)
+                                    {
+                                        <form asp-action="Deactivate" asp-route-id="@company.CompanyId" method="post"
+                                              data-confirm="Desativar esta empresa? Fica marcada como inativa e deixa de aparecer nos formulários e nas listas dos comerciais.">
+                                            <button type="submit" class="btn btn-danger btn-sm" data-loading-text="A desativar...">Desativar</button>
+                                        </form>
+                                    }
+                                </div>
+                                <partial name="_ContextMenu" model="MenuFor(company)" />
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

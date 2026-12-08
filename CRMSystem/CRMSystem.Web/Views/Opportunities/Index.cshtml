@@ -1,64 +1,212 @@
-﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
 @model List<CRMSystem.Web.Models.Opportunities.OpportunityViewModel>
 
 @{
     ViewData["Title"] = "Oportunidades";
-    var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-}
+    var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+    var pt = CultureInfo.GetCultureInfo("pt-PT");
 
-<h1>Oportunidades</h1>
+    // Filtros vindos do Dashboard (?fase=Proposta ou ?estado=abertas), aplicados aqui porque a API não os recebe
+    var stageFilter = Context.Request.Query["fase"].ToString();
+    var openFilter = Context.Request.Query["estado"].ToString() == "abertas";
+    var closedStages = new[] { "Ganho", "Perdido" };
+    var opportunities = Model.AsEnumerable();
+    string? filterLabel = null;
 
-@if (TempData["Error"] != null)
-{
-    <p>@TempData["Error"]</p>
-}
+    if (!string.IsNullOrEmpty(stageFilter))
+    {
+        opportunities = opportunities.Where(o => o.IsActive && o.StageName == stageFilter);
+        filterLabel = $"Fase: {stageFilter}";
+    }
+    else if (openFilter)
+    {
+        opportunities = opportunities.Where(o => o.IsActive && !closedStages.Contains(o.StageName));
+        filterLabel = "Em aberto (todas as fases exceto Ganho e Perdido)";
+    }
 
-@if (TempData["Success"] != null)
-{
-    <p>@TempData["Success"]</p>
-}
+    var rows = opportunities.ToList();
 
-<p><a asp-action="Create">Nova oportunidade</a></p>
+    // O Kanban mostra só as ativas; a tabela continua a mostrar as inativas marcadas
+    var boardRows = rows.Where(o => o.IsActive).ToList();
 
-<table class="table">
-    <thead>
-        <tr>
-            <th>Título</th>
-            <th>Empresa</th>
-            <th>Contacto</th>
-            <th>Responsável</th>
-            <th>Fase</th>
-            <th>Valor</th>
-            <th>Fecho previsto</th>
-            <th>Ativa</th>
-            <th>Ações</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var oppo in Model)
+    // Fases vindas da API pela ordem do pipeline: dão as colunas (mesmo vazias) e os ids para mudar de fase
+    var stages = (ViewBag.Stages as List<CRMSystem.Web.Models.Stages.StageViewModel>) ?? new List<CRMSystem.Web.Models.Stages.StageViewModel>();
+    var stageIds = stages.ToDictionary(s => s.Name, s => s.StageId);
+
+    bool CanEdit(CRMSystem.Web.Models.Opportunities.OpportunityViewModel o) =>
+        User.IsInRole("Gestor") || o.OwnerId.ToString() == currentUserId;
+
+    // Kanban: colunas pela posição das fases; se a API não as devolver, ficam as fases das oportunidades recebidas
+    var stageOrder = stages.OrderBy(s => s.Position).Select(s => s.Name).ToList();
+    stageOrder.AddRange(Model.Select(o => o.StageName).Distinct().Where(n => !stageOrder.Contains(n)));
+
+    List<(string Text, string Url, bool Post, string? Confirm, bool Danger)> MenuFor(CRMSystem.Web.Models.Opportunities.OpportunityViewModel o)
+    {
+        var menu = new List<(string Text, string Url, bool Post, string? Confirm, bool Danger)>
         {
-            <tr>
-                <td><a asp-action="Details" asp-route-id="@oppo.OpportunityId">@oppo.Title</a></td>
-                <td>@oppo.CompanyName</td>
-                <td>@oppo.ContactName</td>
-                <td>@oppo.OwnerName</td>
-                <td>@oppo.StageName</td>
-                <td>@oppo.Amount.ToString("N2") €</td>
-                <td>@oppo.ExpectedCloseDate?.ToString("dd/MM/yyyy")</td>
-                <td>@(oppo.IsActive ? "Sim" : "Não")</td>
-                <td>
-                    @if (User.IsInRole("Gestor") || oppo.OwnerId.ToString() == currentUserId)
-                    {
-                        <a asp-action="Edit" asp-route-id="@oppo.OpportunityId">Editar</a>
-                    }
-                    @if (User.IsInRole("Gestor") && oppo.IsActive)
-                    {
-                        <form asp-action="Deactivate" asp-route-id="@oppo.OpportunityId" method="post" style="display:inline">
-                            <button type="submit">Desativar</button>
-                        </form>
-                    }
-                </td>
-            </tr>
+            ("Ver detalhes", Url.Action("Details", new { id = o.OpportunityId })!, false, null, false)
+        };
+        if (CanEdit(o))
+        {
+            menu.Add(("Editar", Url.Action("Edit", new { id = o.OpportunityId })!, false, null, false));
         }
-    </tbody>
-</table>
+        if (CanEdit(o) && o.IsActive && stageIds.Count > 0)
+        {
+            // Sem JavaScript leva ao formulário de fase dos detalhes; com JavaScript abre a lista de fases
+            menu.Add(("Mover para...", Url.Action("Details", new { id = o.OpportunityId })! + "#mudar-fase", false, null, false));
+        }
+        menu.Add(("Nova tarefa para esta oportunidade", Url.Action("Create", "Tasks", new { companyId = o.CompanyId, opportunityId = o.OpportunityId })!, false, null, false));
+        menu.Add(("Ver empresa", Url.Action("Details", "Companies", new { id = o.CompanyId })!, false, null, false));
+        if (o.ContactId != null)
+        {
+            menu.Add(("Ver contacto", Url.Action("Details", "Contacts", new { id = o.ContactId })!, false, null, false));
+        }
+        if (User.IsInRole("Gestor") && o.IsActive)
+        {
+            menu.Add(("Desativar", Url.Action("Deactivate", new { id = o.OpportunityId })!, true,
+                "Desativar esta oportunidade? Fica marcada como inativa e deixa de contar no Dashboard e nas listas dos comerciais.", true));
+        }
+        return menu;
+    }
+}
+
+@section PageActions {
+    <a class="btn btn-primary" asp-action="Create">Nova oportunidade</a>
+}
+
+@if (filterLabel != null)
+{
+    <div class="filter-bar">
+        <span>A mostrar: <strong>@filterLabel</strong></span>
+        <a asp-action="Index">Limpar filtro</a>
+    </div>
+}
+
+@if (filterLabel != null && rows.Count == 0)
+{
+    <div class="card">
+        <partial name="_EmptyState" model='("Nenhuma oportunidade corresponde ao filtro.", "Limpar filtro", Url.Action("Index"))' />
+    </div>
+}
+else if (Model.Count == 0)
+{
+    <div class="card">
+        <partial name="_EmptyState" model='("Ainda não há oportunidades registadas.", "Criar a primeira oportunidade", Url.Action("Create"))' />
+    </div>
+}
+else
+{
+    <div class="stack">
+        <div class="toolbar">
+            <partial name="_SearchBox" model='"tabela-oportunidades"' />
+            @* Só aparece com JavaScript; sem ele fica a tabela *@
+            <div class="segmented" role="group" aria-label="Vista" data-view-switch="oportunidades" hidden>
+                <button type="button" class="segmented__btn" data-view="tabela" aria-pressed="true">Tabela</button>
+                <button type="button" class="segmented__btn" data-view="cards" aria-pressed="false">Cards</button>
+            </div>
+        </div>
+
+        <div class="table-wrap" data-view-panel="tabela">
+            <table class="table" id="tabela-oportunidades">
+                <thead>
+                    <tr>
+                        <th>Título</th>
+                        <th>Empresa</th>
+                        <th>Contacto</th>
+                        <th>Responsável</th>
+                        <th>Fase</th>
+                        <th class="num">Valor</th>
+                        <th>Fecho previsto</th>
+                        <th>Estado</th>
+                        <th class="col-actions">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var oppo in rows)
+                    {
+                        <tr data-context data-context-label="Ações de @oppo.Title" data-opportunity-id="@oppo.OpportunityId"
+                            data-stage="@oppo.StageName" data-change-stage-url="@Url.Action("ChangeStage", new { id = oppo.OpportunityId })">
+                            <td><a asp-action="Details" asp-route-id="@oppo.OpportunityId" aria-keyshortcuts="Shift+F10">@oppo.Title</a></td>
+                            <td>@oppo.CompanyName</td>
+                            <td>@oppo.ContactName</td>
+                            <td>@oppo.OwnerName</td>
+                            <td data-stage-pill><partial name="_StagePill" model="oppo.StageName" /></td>
+                            <td class="num">@oppo.Amount.ToString("N2", pt)&nbsp;€</td>
+                            <td class="nowrap">@oppo.ExpectedCloseDate?.ToString("dd/MM/yyyy")</td>
+                            <td><partial name="_StatusPill" model='oppo.IsActive ? ("Ativa", "success") : ("Inativa", "error")' /></td>
+                            <td class="col-actions">
+                                <div class="actions">
+                                    @if (CanEdit(oppo))
+                                    {
+                                        <a class="btn btn-secondary btn-sm" asp-action="Edit" asp-route-id="@oppo.OpportunityId">Editar</a>
+                                    }
+                                    @if (User.IsInRole("Gestor") && oppo.IsActive)
+                                    {
+                                        <form asp-action="Deactivate" asp-route-id="@oppo.OpportunityId" method="post"
+                                              data-confirm="Desativar esta oportunidade? Fica marcada como inativa e deixa de contar no Dashboard e nas listas dos comerciais.">
+                                            <button type="submit" class="btn btn-danger btn-sm" data-loading-text="A desativar...">Desativar</button>
+                                        </form>
+                                    }
+                                </div>
+                                <partial name="_ContextMenu" model="MenuFor(oppo)" />
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="kanban" id="tabela-oportunidades-cards" data-view-panel="cards" data-kanban hidden>
+            @* Token antiforgery que o site.js envia ao mudar de fase *@
+            @Html.AntiForgeryToken()
+            @foreach (var stage in stageOrder)
+            {
+                var items = boardRows.Where(o => o.StageName == stage).ToList();
+                var columnId = "fase-" + stageOrder.IndexOf(stage);
+                <section class="kanban__column" aria-labelledby="@columnId" data-kanban-column data-stage="@stage"
+                         data-stage-id="@(stageIds.TryGetValue(stage, out var sid) ? sid.ToString() : "")">
+                    <header class="kanban__header">
+                        <h2 id="@columnId" class="kanban__title"><partial name="_StagePill" model="stage" /></h2>
+                        @* O site.js atualiza o número e o total quando a pesquisa esconde cards ou um card muda de fase *@
+                        <span class="kanban__meta"><span data-kanban-count>@items.Count</span> · <span data-kanban-total>@items.Sum(o => o.Amount).ToString("N2", pt)</span>&nbsp;€</span>
+                    </header>
+                    <p class="kanban__empty" data-kanban-empty hidden="@(items.Count > 0)">Sem oportunidades</p>
+                    <p class="kanban__empty" data-kanban-no-results hidden>Nenhum resultado nesta fase</p>
+                    <ul class="kanban__list" data-kanban-list>
+                        @foreach (var oppo in items)
+                        {
+                            // Só os cards que o utilizador pode editar levam draggable="true" (o Razor tira o atributo quando é null)
+                            var canMove = CanEdit(oppo) && stageIds.Count > 0;
+                            <li class="kanban-card" data-context data-filter-item data-amount="@oppo.Amount.ToString(CultureInfo.InvariantCulture)"
+                                data-context-label="Ações de @oppo.Title" data-opportunity-id="@oppo.OpportunityId" data-stage="@oppo.StageName"
+                                data-change-stage-url="@Url.Action("ChangeStage", new { id = oppo.OpportunityId })"
+                                draggable="@(canMove ? "true" : null)">
+                                <div class="kanban-card__top">
+                                    <a class="kanban-card__title" asp-action="Details" asp-route-id="@oppo.OpportunityId" aria-keyshortcuts="Shift+F10" draggable="false">@oppo.Title</a>
+                                    <button type="button" class="kanban-card__more" data-context-trigger aria-haspopup="menu" aria-expanded="false"
+                                            aria-label="Mais ações para @oppo.Title">
+                                        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+                                            <circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" />
+                                        </svg>
+                                    </button>
+                                </div>
+                                <span class="kanban-card__company">@oppo.CompanyName</span>
+                                @if (!string.IsNullOrWhiteSpace(oppo.Notes))
+                                {
+                                    <p class="kanban-card__notes">@oppo.Notes</p>
+                                }
+                                <div class="kanban-card__bottom">
+                                    <span class="kanban-card__amount">@oppo.Amount.ToString("N2", pt)&nbsp;€</span>
+                                    @if (oppo.ExpectedCloseDate != null)
+                                    {
+                                        <span class="kanban-card__date"><span class="visually-hidden">Fecho previsto </span>@oppo.ExpectedCloseDate?.ToString("dd/MM/yyyy")</span>
+                                    }
+                                </div>
+                                <partial name="_ContextMenu" model="MenuFor(oppo)" />
+                            </li>
+                        }
+                    </ul>
+                </section>
+            }
+        </div>
+    </div>
+}

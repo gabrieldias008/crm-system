@@ -1,0 +1,9 @@
+@* Erro de validação de um campo, em português; Model é o nome da propriedade *@
+@model string
+@{
+    var error = ViewData.ModelState.TryGetValue(Model, out var entry) ? entry.Errors.FirstOrDefault() : null;
+}
+@if (error != null)
+{
+    <span class="field-validation-error" id="erro-@Model"><partial name="_ErrorText" model="(Model, error.ErrorMessage)" /></span>
+}

@@ -1,0 +1,19 @@
+@* Mensagens de TempData; as de sucesso fecham-se sozinhas ao fim de 6 segundos (site.js) *@
+@if (TempData["Success"] is string success)
+{
+    <div class="alert alert--success" role="status" data-autodismiss>
+        <p class="alert__body">@success</p>
+        <button type="button" class="alert__close" data-alert-close aria-label="Fechar mensagem">
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+        </button>
+    </div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert--error" role="alert">
+        <p class="alert__body">@error</p>
+        <button type="button" class="alert__close" data-alert-close aria-label="Fechar mensagem">
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+        </button>
+    </div>
+}

@@ -1,0 +1,25 @@
+@* Página dos códigos de erro (404, 403...), mostrada pelo UseStatusCodePagesWithReExecute *@
+@{
+    var code = ViewBag.Code is int c ? c : 0;
+    var title = code switch
+    {
+        400 => "Pedido inválido",
+        401 => "Sessão necessária",
+        403 => "Acesso negado",
+        404 => "Página não encontrada",
+        >= 500 => "Erro no servidor",
+        _ => "Ocorreu um erro"
+    };
+    ViewData["Title"] = title;
+    ViewData["HideHeader"] = true;
+}
+
+<section class="card status-page" aria-labelledby="status-titulo">
+    @if (code > 0)
+    {
+        <p class="status-page__code" aria-hidden="true">@code</p>
+    }
+    <h1 id="status-titulo" class="status-page__title">@title</h1>
+    <p class="status-page__message">@ViewBag.Message</p>
+    <a class="btn btn-primary" asp-controller="Dashboard" asp-action="Index">Voltar ao início</a>
+</section>

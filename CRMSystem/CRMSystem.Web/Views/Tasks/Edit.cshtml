@@ -1,64 +1,84 @@
-﻿<!--Versão mínima do documento. Adicionar melhor UI/UX posteriormente-->
 @model CRMSystem.Web.Models.Tasks.TaskEditViewModel
 
 @{
     ViewData["Title"] = "Editar tarefa";
+    var id = Context.Request.RouteValues["id"];
+    ViewData["Breadcrumbs"] = new (string Text, string? Href)[]
+    {
+        ("Tarefas", Url.Action("Index")),
+        (Model.Title, Url.Action("Details", new { id })),
+        ("Editar", null)
+    };
+
+    // ViewBag.IsCompleted vem do controller; sem ele (por exemplo depois de um erro no POST) a etiqueta não aparece
+    if (ViewBag.IsCompleted is bool completed)
+    {
+        ViewData["HeaderPills"] = new[]
+        {
+            completed ? ("Concluída", "success") : Model.DueDate.Date < DateTime.Today ? ("Em atraso", "error") : ("Pendente", "gray")
+        };
+    }
 }
 
-<h1>Editar tarefa</h1>
+@section PageActions {
+    <a class="btn btn-secondary" asp-action="Details" asp-route-id="@id">Ver detalhes</a>
+}
 
-<form asp-action="Edit" asp-route-id="@ViewContext.RouteData.Values["id"]" method="post">
-    <div asp-validation-summary="All"></div>
+<form asp-action="Edit" asp-route-id="@id" method="post" class="card form-card">
+    <partial name="_ValidationSummary" />
 
-    <p>
-        <label asp-for="Title">Título</label><br />
-        <input asp-for="Title" />
-        <span asp-validation-for="Title"></span>
-    </p>
+    <div class="form-grid">
+        <div class="form-field form-field--full">
+            <label asp-for="Title">Título</label>
+            <input asp-for="Title" placeholder="Ligar ao cliente para confirmar a proposta" />
+            <partial name="_FieldError" model='"Title"' />
+        </div>
 
-    <p>
-        <label asp-for="Description">Descrição</label><br />
-        <textarea asp-for="Description" rows="4" cols="40"></textarea>
-        <span asp-validation-for="Description"></span>
-    </p>
+        <div class="form-field form-field--full">
+            <label asp-for="Description">Descrição <span class="form-label__optional">(opcional)</span></label>
+            <textarea asp-for="Description" rows="4"></textarea>
+            <partial name="_FieldError" model='"Description"' />
+        </div>
 
-    <p>
-        <label asp-for="DueDate">Prazo</label><br />
-        <input asp-for="DueDate" type="date" value="@Model.DueDate.ToString("yyyy-MM-dd")" />
-        <span asp-validation-for="DueDate"></span>
-    </p>
+        <div class="form-field">
+            <label asp-for="DueDate">Prazo</label>
+            <input asp-for="DueDate" type="date" value="@Model.DueDate.ToString("yyyy-MM-dd")" />
+            <partial name="_FieldError" model='"DueDate"' />
+        </div>
 
-    @if (User.IsInRole("Gestor"))
-    {
-        <p>
-            <label asp-for="AssignedToId">Responsável</label><br />
-            <select asp-for="AssignedToId" asp-items="(SelectList)ViewBag.Users"></select>
-            <span asp-validation-for="AssignedToId"></span>
-        </p>
-    }
-    else
-    {
-        <input type="hidden" asp-for="AssignedToId" />
-    }
+        @if (User.IsInRole("Gestor"))
+        {
+            <div class="form-field">
+                <label asp-for="AssignedToId">Responsável</label>
+                <select asp-for="AssignedToId" asp-items="(SelectList)ViewBag.Users"></select>
+                <partial name="_FieldError" model='"AssignedToId"' />
+            </div>
+        }
+        else
+        {
+            <input type="hidden" asp-for="AssignedToId" />
+        }
 
-    <p>
-        <label asp-for="CompanyId">Empresa (opcional)</label><br />
-        <select asp-for="CompanyId" asp-items="(SelectList)ViewBag.Companies">
-            <option value="">-- Sem empresa --</option>
-        </select>
-        <span asp-validation-for="CompanyId"></span>
-    </p>
+        <div class="form-field">
+            <label asp-for="CompanyId">Empresa <span class="form-label__optional">(opcional)</span></label>
+            <select asp-for="CompanyId" asp-items="(SelectList)ViewBag.Companies">
+                <option value="">Sem empresa</option>
+            </select>
+            <partial name="_FieldError" model='"CompanyId"' />
+        </div>
 
-    <p>
-        <label asp-for="OpportunityId">Oportunidade (opcional, tem de ser da empresa escolhida)</label><br />
-        <select asp-for="OpportunityId" asp-items="(SelectList)ViewBag.Opportunities">
-            <option value="">-- Sem oportunidade --</option>
-        </select>
-        <span asp-validation-for="OpportunityId"></span>
-    </p>
+        <div class="form-field">
+            <label asp-for="OpportunityId">Oportunidade <span class="form-label__optional">(opcional)</span></label>
+            <select asp-for="OpportunityId" asp-items="(SelectList)ViewBag.Opportunities">
+                <option value="">Sem oportunidade</option>
+            </select>
+            <span class="form-help">Tem de ser uma oportunidade da empresa escolhida.</span>
+            <partial name="_FieldError" model='"OpportunityId"' />
+        </div>
+    </div>
 
-    <p>
-        <button type="submit">Guardar</button>
-        <a asp-action="Index">Cancelar</a>
-    </p>
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary" data-loading-text="A guardar...">Guardar alterações</button>
+        <a class="btn btn-secondary" asp-action="Details" asp-route-id="@id">Cancelar</a>
+    </div>
 </form>
