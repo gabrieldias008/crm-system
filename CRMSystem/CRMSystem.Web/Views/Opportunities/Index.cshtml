@@ -167,7 +167,7 @@ else
                     <header class="kanban__header">
                         <h2 id="@columnId" class="kanban__title"><partial name="_StagePill" model="stage" /></h2>
                         @* O site.js atualiza o número e o total quando a pesquisa esconde cards ou um card muda de fase *@
-                        <span class="kanban__meta"><span data-kanban-count>@items.Count</span> · <span data-kanban-total>@items.Sum(o => o.Amount).ToString("N0", pt)</span>&nbsp;€</span>
+                        <span class="kanban__meta"><span data-kanban-count>@items.Count</span> · <span data-kanban-total>@items.Sum(o => o.Amount).ToString("N2", pt)</span>&nbsp;€</span>
                     </header>
                     <p class="kanban__empty" data-kanban-empty hidden="@(items.Count > 0)">Sem oportunidades</p>
                     <p class="kanban__empty" data-kanban-no-results hidden>Nenhum resultado nesta fase</p>

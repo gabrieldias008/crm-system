@@ -34,7 +34,8 @@
 
     var stages = JSON.parse(dataElement.textContent);
     var stageUrl = dataElement.getAttribute("data-stage-url");
-    var currency = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" });
+    // useGrouping "always" agrupa também os milhares de 4 dígitos, como o servidor ("2 500,00 €")
+    var currency = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR", useGrouping: "always" });
     var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     window.Chart.defaults.font.family = cssVar("--font-sans");

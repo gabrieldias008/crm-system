@@ -49,6 +49,7 @@ As quatro páginas Editar seguem o mesmo padrão: migalhas (lista, nome, Editar)
 - `data-loading-text="..."` num botão: texto mostrado enquanto o pedido decorre (por defeito "A guardar...").
 - Ao submeter um formulário ou seguir uma ligação interna, o botão fica desativado e, se a página seguinte demorar mais de 300 ms, o `<main>` recebe `is-loading` e mostra o skeleton: blocos cinzentos a imitar o título, quatro KPIs e uma tabela (também a partir do login).
 - Alertas com `data-autodismiss` fecham-se ao fim de 6 segundos; todos têm botão de fechar.
+- Os alertas criados no cliente (Kanban) ficam numa pilha fixa no canto inferior direito (`.alert-stack`), sem empurrar o conteúdo: no máximo 3 visíveis (o mais antigo sai quando entra o quarto), os de sucesso fecham-se ao fim de 6 segundos e os de erro ao fim de 10. Cada alerta tem uma chave (`fase-{id}`); um novo alerta da mesma oportunidade substitui o anterior.
 - Formulário devolvido com erros: o foco vai para o primeiro campo inválido.
 
 ## Gráfico do Dashboard
@@ -85,7 +86,7 @@ As quatro páginas Editar seguem o mesmo padrão: migalhas (lista, nome, Editar)
 ## Oportunidades: Tabela e Cards
 
 - Alternância `[data-view-switch]` com botões `aria-pressed`; os painéis têm `data-view-panel="tabela|cards"`. A escolha fica em `localStorage` (`vista-oportunidades`). Sem JavaScript só aparece a tabela.
-- Kanban (`.kanban`): só oportunidades ativas (a tabela continua a mostrar as inativas marcadas). Colunas de 280px fixos, com scroll só horizontal no quadro. Título (3 linhas), empresa e notas (2 linhas) partem em qualquer ponto (`overflow-wrap: anywhere`) e terminam com reticências. Uma coluna por fase, pela ordem Novo, Contactado, Proposta, Negociação, Ganho, Perdido (mais alguma fase nova que venha da API), com contagem e total, que o `site.js` recalcula a partir de `data-amount` quando a pesquisa esconde cards (colunas sem resultados mostram "Nenhum resultado nesta fase"). Cada card tem título (ligação aos detalhes), empresa, valor e data de fecho prevista. Usa a mesma lista da tabela, por isso respeita os filtros `?fase=` e `?estado=`.
+- Kanban (`.kanban`): só oportunidades ativas (a tabela continua a mostrar as inativas marcadas). Colunas de 280px fixos, com scroll só horizontal no quadro. Título (3 linhas), empresa e notas (2 linhas) partem em qualquer ponto (`overflow-wrap: anywhere`) e terminam com reticências. Uma coluna por fase, pela ordem Novo, Contactado, Proposta, Negociação, Ganho, Perdido (mais alguma fase nova que venha da API), com contagem e total com duas casas decimais (`N2`, "16 500,50 €", o mesmo formato dos cards, do Dashboard e das listas), que o `site.js` recalcula com `Intl.NumberFormat("pt-PT")` e soma em cêntimos a partir de `data-amount` quando a pesquisa esconde cards (colunas sem resultados mostram "Nenhum resultado nesta fase"). Cada card tem título (ligação aos detalhes), empresa, valor e data de fecho prevista. Usa a mesma lista da tabela, por isso respeita os filtros `?fase=` e `?estado=`.
 
 ## Mudar de fase no Kanban
 

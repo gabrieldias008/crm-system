@@ -138,8 +138,8 @@
     window.addEventListener("pageshow", stopLoading);
 
     // Kanban: número e total de cada coluna contam só os cards visíveis.
-    // useGrouping "always" para agrupar também os milhares de 4 dígitos, como o servidor faz ("2 500").
-    var wholeEuros = new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 0, useGrouping: "always" });
+    // Duas casas e milhares agrupados também com 4 dígitos, como os cards e o servidor ("2 500,50").
+    var euros = new Intl.NumberFormat("pt-PT", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" });
 
     var updateKanbanTotals = function (board) {
         board.querySelectorAll("[data-kanban-column]").forEach(function (column) {
@@ -151,9 +151,10 @@
             if (empty) {
                 empty.hidden = cards.length > 0;
             }
+            // Soma em cêntimos para evitar erros de vírgula flutuante (0,1 + 0,2)
             var total = visible.reduce(function (sum, card) {
-                return sum + (parseFloat(card.getAttribute("data-amount")) || 0);
-            }, 0);
+                return sum + Math.round((parseFloat(card.getAttribute("data-amount")) || 0) * 100);
+            }, 0) / 100;
             var count = column.querySelector("[data-kanban-count]");
             var sum = column.querySelector("[data-kanban-total]");
             var noResults = column.querySelector("[data-kanban-no-results]");
@@ -161,7 +162,7 @@
                 count.textContent = visible.length;
             }
             if (sum) {
-                sum.textContent = wholeEuros.format(total);
+                sum.textContent = euros.format(total);
             }
             if (noResults) {
                 noResults.hidden = cards.length === 0 || visible.length > 0;
@@ -416,15 +417,37 @@
         apply();
     });
 
-    // Alertas criados no cliente, com o mesmo aspeto dos que vêm do TempData
-    var showAlert = function (message, tone) {
-        var main = document.getElementById("conteudo");
-        if (!main) {
-            return;
+    // Alertas criados no cliente: numa pilha fixa que não empurra a página, com no máximo 3 visíveis
+    var alertStack = null;
+    var maxAlerts = 3;
+
+    var removeAlert = function (alert) {
+        clearTimeout(alert.alertTimer);
+        closeAlert(alert);
+    };
+
+    // key: alertas com a mesma chave (ex.: a mesma oportunidade) substituem o anterior
+    var showAlert = function (message, tone, key) {
+        if (!alertStack) {
+            alertStack = document.createElement("div");
+            alertStack.className = "alert-stack";
+            document.body.appendChild(alertStack);
         }
+
+        if (key) {
+            Array.prototype.slice.call(alertStack.querySelectorAll("[data-alert-key]")).forEach(function (old) {
+                if (old.getAttribute("data-alert-key") === key) {
+                    removeAlert(old);
+                }
+            });
+        }
+
         var alert = document.createElement("div");
         alert.className = "alert alert--" + tone;
         alert.setAttribute("role", tone === "error" ? "alert" : "status");
+        if (key) {
+            alert.setAttribute("data-alert-key", key);
+        }
         var body = document.createElement("p");
         body.className = "alert__body";
         body.textContent = message;
@@ -436,10 +459,15 @@
         close.innerHTML = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>';
         alert.appendChild(body);
         alert.appendChild(close);
-        main.insertBefore(alert, main.firstChild);
-        if (tone === "success") {
-            setTimeout(function () { closeAlert(alert); }, 6000);
+        alertStack.appendChild(alert);
+
+        // O mais antigo sai quando entra o quarto
+        while (alertStack.children.length > maxAlerts) {
+            removeAlert(alertStack.firstElementChild);
         }
+
+        // Sucesso fecha aos 6 segundos, como os do servidor; os erros ficam um pouco mais para dar tempo a ler
+        alert.alertTimer = setTimeout(function () { closeAlert(alert); }, tone === "error" ? 10000 : 6000);
     };
 
     // Mudança de fase no Kanban (arrastar ou "Mover para..."), pela mesma ação do botão "Atualizar fase"
@@ -561,12 +589,12 @@
                 throw userError("Não foi possível confirmar a mudança de fase. Recarrega a página para ver a fase atual.");
             }
             applyStage(id, stage);
-            showAlert("Fase de \u201c" + title + "\u201d atualizada para " + stage + ".", "success");
+            showAlert("Fase de \u201c" + title + "\u201d atualizada para " + stage + ".", "success", "fase-" + id);
         }).catch(function (error) {
             if (card && fromColumn) {
                 placeCard(card, fromColumn, nextCard);
             }
-            showAlert(error.userMessage || "Sem ligação ao servidor. A fase não foi alterada.", "error");
+            showAlert(error.userMessage || "Sem ligação ao servidor. A fase não foi alterada.", "error", "fase-" + id);
         }).then(function () {
             delete moving[id];
             if (card) {
