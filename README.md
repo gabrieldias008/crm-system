@@ -2,19 +2,29 @@
 
 CRM para gerir empresas, contactos, oportunidades de venda, interações e tarefas, com acesso por perfis (**Gestor** e **Comercial**) e um dashboard de métricas comerciais. É composto por duas aplicações ASP.NET Core (.NET 10): uma **API REST** e um **cliente Web MVC** que a consome.
 
-> **Estado atual:** a lógica (API e Web em C#) está completa e testada. A interface está na **versão mínima, antes do redesign**: as Views vão ser redesenhadas com IA (ver [Como foi construído](#como-foi-construído)). As capturas deste README mostram essa versão mínima.
+## Estado atual
 
-![Dashboard do Gestor](docs/images/web-dashboard-gestor.png)
+| Versão | Conteúdo |
+|---|---|
+| **v3.0** (atual) | API REST + cliente Web MVC com a **interface redesenhada** seguindo SDD (especificação em [docs/spec-interface.md](docs/spec-interface.md)) e **dados de demonstração** verosímeis |
+| v2.0 | API REST + cliente Web MVC com interface mínima |
+| v1.0 | API REST com autenticação, perfis e dashboard |
+
+![Dashboard do Gestor (v3.0)](docs/images/v3-dashboard-gestor.png)
 
 ## Índice
 
-1. [Visão geral](#visão-geral)
-2. [Parte 1: API](#parte-1-api)
-3. [Parte 2: Web (MVC)](#parte-2-web-mvc)
-4. [Como executar](#como-executar)
-5. [Como foi construído](#como-foi-construído)
-6. [Aprendizagens](#aprendizagens)
-7. [Limitações e roadmap](#limitações-e-roadmap)
+1. [Estado atual](#estado-atual)
+2. [Visão geral](#visão-geral)
+3. [Parte 1: API](#parte-1-api)
+4. [Parte 2: Web (MVC)](#parte-2-web-mvc)
+5. [Capturas de ecrã](#capturas-de-ecrã)
+6. [Como executar](#como-executar)
+7. [Como foi construído](#como-foi-construído)
+8. [Aprendizagens](#aprendizagens)
+9. [Limitações conhecidas](#limitações-conhecidas)
+10. [Roadmap](#roadmap)
+11. [Vídeo de demonstração](#vídeo-de-demonstração)
 
 ## Visão geral
 
@@ -32,7 +42,7 @@ flowchart LR
 
 ```
 crm-system
-├── docs/                  # Modelo de dados e imagens
+├── docs/                  # Modelo de dados, especificação da interface e imagens
 └── CRMSystem
     ├── CRMSystem.API      # Controllers, DTOs, Models, Data, Middleware
     └── CRMSystem.Web      # Controllers, ViewModels, Views, Handlers
@@ -47,8 +57,8 @@ API REST que concentra **todas** as regras do sistema. A Web limita-se a consumi
 | Área | Descrição |
 |---|---|
 | **Autenticação** | Login com JWT e hash de passwords; dois perfis (Gestor e Comercial) |
-| **Dados por perfil** | O Gestor vê tudo; o Comercial vê apenas o que é seu (ownership) |
-| **CRUD** | Empresas, Contactos, Oportunidades, Interações, Tarefas, Áreas e Fases |
+| **Dados por perfil** | O Gestor vê tudo, incluindo inativos; o Comercial vê os registos ativos e só edita os seus (ownership) |
+| **CRUD** | Empresas, Contactos, Oportunidades, Interações (sem edição), Tarefas, Áreas e Fases |
 | **Eliminação lógica** | Campo `IsActive`; o filtro `includeInactive` é exclusivo do Gestor |
 | **Dashboard** | KPIs, pipeline, oportunidades a fechar, tarefas, atividade recente e desempenho por utilizador |
 | **Utilizadores** | O Gestor lista e ativa/desativa contas (não pode desativar a sua) |
@@ -58,7 +68,7 @@ API REST que concentra **todas** as regras do sistema. A Web limita-se a consumi
 
 | Controller | Função | Acesso |
 |---|---|---|
-| `Auth` | Login, devolve um JWT | Público |
+| `Auth` | Login, registo de utilizadores (Gestor), primeiro Gestor (setup), perfil e alterar password | Público (login e setup); restante autenticado |
 | `Companies` | Gerir empresas | Autenticado |
 | `Contacts` | Gerir contactos (um contacto principal por empresa) | Autenticado |
 | `Opportunities` | Gerir oportunidades e mudar de fase | Autenticado |
@@ -109,8 +119,6 @@ As exceções não tratadas são apanhadas por um middleware global, registadas 
 
 Aplicação MVC que consome a API por `HttpClient`. Não tem acesso direto à base de dados: tudo passa pela API, que continua a ser a única barreira de segurança. A Web apenas adapta o que mostra a cada perfil.
 
-![Login](docs/images/web-login.png)
-
 ### Autenticação
 
 O utilizador entra com um cookie ASP.NET, e o JWT devolvido pela API fica guardado **dentro do cookie**. Um `DelegatingHandler` (`JwtHandler`) lê o token e anexa-o a cada pedido à API.
@@ -139,10 +147,8 @@ Se a API responder **401** (sessão expirada ou token inválido), a Web termina 
 | **Dashboard** | Indicadores, pipeline, oportunidades a fechar, tarefas, atividade recente e desempenho por utilizador (Gestor) |
 | **Empresas** | Listar, ver detalhe, criar, editar e desativar |
 | **Contactos** | Listar, ver detalhe, criar, editar e desativar; contacto principal único por empresa |
-| **Oportunidades** | Listar, detalhe, criar, editar, mudar de fase e desativar |
+| **Oportunidades** | Listar em tabela ou em Kanban (arrastar cards entre fases), detalhe, criar, editar, mudar de fase e desativar |
 | **Tarefas** | Listar, detalhe, criar, editar, concluir e apagar |
-
-![Oportunidade com mudança de fase](docs/images/web-opportunity-details.png)
 
 ### Permissões por perfil
 
@@ -150,13 +156,37 @@ As regras são impostas na API; a Web esconde o que o utilizador não pode fazer
 
 | Ação | Gestor | Comercial |
 |---|---|---|
-| Ver empresas, oportunidades e tarefas | Todas | Apenas as suas |
-| Editar empresa, contacto ou oportunidade | Todas | Apenas as suas |
+| Ver empresas, contactos e oportunidades ativos | Todos | Todos |
+| Ver registos inativos | Sim | Não |
+| Editar empresa, contacto ou oportunidade | Todos | Apenas os seus |
 | Mudar a fase de uma oportunidade | Todas | Apenas as suas |
+| Editar e concluir tarefas | Todas | Apenas as atribuídas a si |
 | Desativar registos | Sim | Não |
 | Atribuir tarefas a outro utilizador | Sim | Não (fica sempre sua) |
 | Apagar tarefas | Sim | Não |
 | Ver desempenho por utilizador | Sim | Não |
+
+## Capturas de ecrã
+
+### Interface redesenhada (v3.0)
+
+| | |
+|---|---|
+| ![Login](docs/images/v3-login.png) | ![Dashboard do Gestor](docs/images/v3-dashboard-gestor.png) |
+| Login com mostrar/esconder password | Dashboard do Gestor com KPIs, pipeline e desempenho por utilizador |
+| ![Kanban](docs/images/v3-kanban.png) | ![Detalhe da oportunidade](docs/images/v3-opportunity-details.png) |
+| Kanban de oportunidades com arrastar entre fases | Detalhe da oportunidade com mudança de fase |
+| ![Menu de contexto](docs/images/v3-context-menu.png) | ![Empresas](docs/images/v3-empresas.png) |
+| Menu de contexto nas linhas das listas (Tarefas) | Empresas vistas pela Comercial: vê todas, edita só as suas |
+| ![Skeleton](docs/images/v3-skeleton.png) | ![Página 404](docs/images/v3-form-erros.png) |
+| Estado de carregamento (skeleton) | Página de erro 404 |
+
+### Interface mínima (v2.0)
+
+| | | |
+|---|---|---|
+| ![Login](docs/images/web-login.png) | ![Dashboard do Gestor](docs/images/web-dashboard-gestor.png) | ![Detalhe da oportunidade](docs/images/web-opportunity-details.png) |
+| Login | Dashboard do Gestor | Detalhe da oportunidade com mudança de fase |
 
 ## Como executar
 
@@ -204,15 +234,15 @@ O endereço da API está em `appsettings.json` (`API:BaseUrl`, por defeito `http
 | Parte | Como |
 |---|---|
 | **Back-end** (modelo de dados, API, controllers e lógica da Web em C#) | Escrito por mim, funcionalidade a funcionalidade. Cada uma foi **testada manualmente** (Swagger na API, browser na Web, com utilizadores de perfis diferentes) antes de seguir para a próxima. |
-| **Interface** (HTML, CSS e JavaScript das Views) | Versão mínima feita por mim. O redesign será feito com IA (Claude Code), seguindo a metodologia **SDD (Spec-Driven Development)**. |
+| **Interface** (HTML, CSS e JavaScript das Views) | Versão mínima (v2.0) feita por mim. Na v3.0, redesenhada com **Claude Code** a partir de uma especificação, seguindo a metodologia **SDD (Spec-Driven Development)**. |
 
-**Porquê uma interface mínima?** A minha stack principal é ASP.NET, C#, SQL Server, EF Core, MVC e APIs REST, e quis que este projeto mostrasse lógica, segurança e arquitetura, não design. O resultado é um produto já funcional e testado, com as Views prontas a serem melhoradas.
+**Porquê esta divisão?** A minha stack principal é ASP.NET, C#, SQL Server, EF Core, MVC e APIs REST, e quis que este projeto mostrasse lógica, segurança e arquitetura escritas por mim. A interface foi a parte delegada à IA, com regras claras.
 
-**Como vai ser o redesign (SDD):**
+**Como foi feito o redesign (SDD):**
 
-1. Escrevo uma **especificação** com as páginas, os campos, as regras de permissões e o que não pode ser alterado.
-2. A IA implementa **apenas as Views**. Controllers, ViewModels e API não mudam.
-3. Reviso e testo o resultado contra a especificação.
+1. Escrevi uma **especificação** ([docs/spec-interface.md](docs/spec-interface.md)) com as páginas, os campos, as regras de permissões e o que não podia ser alterado.
+2. O Claude Code implementou **apenas as Views** (HTML, CSS e JavaScript). Controllers, ViewModels e API ficaram a meu cargo.
+3. Revi e testei o resultado contra a especificação, com os dois perfis e em vários tamanhos de ecrã. Os componentes reutilizáveis estão descritos em [docs/componentes-interface.md](docs/componentes-interface.md).
 
 ## Aprendizagens
 
@@ -223,29 +253,34 @@ O endereço da API está em `appsettings.json` (`API:BaseUrl`, por defeito `http
 | **Ownership** | Foi o que precisei de corrigir mais vezes (2 a 3 iterações). A regra deve ser definida **uma vez** e aplicada da mesma forma em todos os controllers. |
 | **Planeamento** | Faria diferente: planear de antemão não só o modelo de dados, mas também os DTOs e os métodos de cada controller, para evitar retrabalho. |
 
-## Limitações e roadmap
+## Limitações conhecidas
 
-**Limitações conhecidas**
+- Registos inativos continuam acessíveis ao Comercial por URL direto.
+- O token JWT de um utilizador desativado continua válido até expirar.
+- Os ids das fases Ganho e Perdido estão fixos no código do Dashboard.
+- A data de fecho prevista de uma oportunidade aceita datas no passado.
+- Os valores decimais só são aceites com vírgula (por exemplo, `3200,50`).
+- As interações (chamadas, emails, reuniões) já têm API, mas ainda não têm páginas na interface; só aparecem na Atividade recente do Dashboard.
+- Não é possível criar utilizadores pela interface.
+- A lista de Tarefas mostra ao Comercial as tarefas de todos os utilizadores, embora só possa editar e concluir as suas.
+- A API não verifica o dono da empresa ao criar oportunidades, tarefas e interações, por isso um Comercial pode criá-las em empresas de outros.
+- Um Comercial pode reabrir oportunidades Ganhas ou Perdidas.
+- Desativar um contacto principal não lhe retira o estatuto de principal.
+- Não existe editar interações (só criar, listar e apagar, e apagar é só do Gestor).
+- Não há testes automáticos nem camada de Services.
 
-- O JWT de um utilizador desativado continua válido até expirar.
-- Os ids das fases "ganha" e "perdida" estão fixos no código do dashboard.
-- A Web não permite trocar o contacto principal num só passo (a API garante que só existe um por empresa).
+## Roadmap
 
-**Roadmap**
+| Versão | Foco | Itens |
+|---|---|---|
+| v3.1 | API e regras | Verificar `IsActive` a cada pedido, inativos com 403 para o Comercial, dono verificado ao criar, reatribuir responsável com oportunidades e tarefas abertas a acompanhar, histórico de fases e motivo de perda obrigatório, paginação, filtros e índices |
+| v3.1 | Interface e extras | Interações na Web, criação de utilizadores, pesquisa global, tarefas ligadas a empresas e oportunidades, notas fixadas, previsão ponderada, exportar e importar CSV, auditoria, tags nas empresas, metas mensais, recuperar password |
+| v3.2 | Qualidade | Camada de Services, testes unitários (xUnit), logging com Serilog, health check, Docker e CI |
+| v4.0 | Deploy | Publicação em Azure |
 
-| Estado | Item |
-|---|---|
-| Concluído | API REST com autenticação, perfis, dashboard e tratamento global de erros |
-| Concluído | Cliente Web (MVC): login, Empresas, Contactos, Oportunidades, Tarefas e Dashboard |
-| Planeado | Redesign da interface (HTML, CSS, gráficos e widgets) com IA, seguindo SDD |
-| Planeado | Notas e histórico de interações na Web |
-| Planeado | Paginação, camada de serviços e testes unitários (xUnit) |
-| Futuro | Docker, CI/CD e deploy na AWS |
-| Futuro | TypeScript, e mais profundidade em HTML, CSS e React, nos próximos projetos de portefólio |
+## Vídeo de demonstração
 
-## Demo
-
-Vídeo curto a mostrar a aplicação a funcionar: *(em breve, depois do redesign)*
+*(em breve)*
 
 ## Autor
 
