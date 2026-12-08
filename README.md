@@ -24,7 +24,6 @@ CRM B2B para gerir empresas, contactos, oportunidades de venda, interações e t
 8. [Aprendizagens](#aprendizagens)
 9. [Limitações conhecidas](#limitações-conhecidas)
 10. [Roadmap](#roadmap)
-11. [Vídeo de demonstração](#vídeo-de-demonstração)
 
 ## Visão geral
 
@@ -277,10 +276,6 @@ O endereço da API está em `appsettings.json` (`API:BaseUrl`, por defeito `http
 | v3.1 | Interface e extras | Interações na Web, criação de utilizadores, pesquisa global, tarefas ligadas a empresas e oportunidades, notas fixadas, previsão ponderada, exportar e importar CSV, auditoria, tags nas empresas, metas mensais, recuperar password |
 | v3.2 | Qualidade | Camada de Services, testes unitários (xUnit), logging com Serilog, health check, Docker e CI |
 | v4.0 | Deploy | Publicação em Azure |
-
-## Vídeo de demonstração
-
-*(em breve)*
 
 ## Autor
 
