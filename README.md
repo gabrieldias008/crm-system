@@ -1,12 +1,12 @@
 # CRM System
 
-CRM para gerir empresas, contactos, oportunidades de venda, interações e tarefas, com acesso por perfis (**Gestor** e **Comercial**) e um dashboard de métricas comerciais. É composto por duas aplicações ASP.NET Core (.NET 10): uma **API REST** e um **cliente Web MVC** que a consome.
+CRM B2B para gerir empresas, contactos, oportunidades de venda, interações e tarefas, com acesso por perfis (**Gestor** e **Comercial**) e um dashboard de métricas comerciais. É composto por duas aplicações ASP.NET Core (.NET 10): uma **API REST** e um **cliente Web MVC** que a consome.
 
 ## Estado atual
 
 | Versão | Conteúdo |
 |---|---|
-| **v3.0** (atual) | API REST + cliente Web MVC com a **interface redesenhada** seguindo SDD (especificação em [docs/spec-interface.md](docs/spec-interface.md)) e **dados de demonstração** verosímeis |
+| **v3.0** (atual) | API REST + cliente Web MVC com a **interface redesenhada** seguindo SDD (especificação em [docs/spec-interface.md](docs/spec-interface.md)) e **dados de demonstração** realistas |
 | v2.0 | API REST + cliente Web MVC com interface mínima |
 | v1.0 | API REST com autenticação, perfis e dashboard |
 
