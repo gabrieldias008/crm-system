@@ -3,10 +3,7 @@
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
     var userRole = User.FindFirst(ClaimTypes.Role)?.Value;
 
-    // Cabeçalho de página: cada View define o título, breadcrumbs e subtítulo em ViewData
     var hideHeader = ViewData["HideHeader"] as bool? == true;
-    var breadcrumbs = ViewData["Breadcrumbs"] as IEnumerable<(string Text, string? Href)>;
-    var subtitle = ViewData["Subtitle"] as string;
 
     var navItems = new (string Controller, string Text)[]
     {
@@ -80,18 +77,9 @@
 
         @if (!hideHeader)
         {
+            @* As ações ficam aqui porque só o layout pode desenhar a secção PageActions da View *@
             <div class="page-header">
-                <div>
-                    @if (breadcrumbs != null)
-                    {
-                        <partial name="_Breadcrumbs" model="breadcrumbs" />
-                    }
-                    <h1>@ViewData["Title"]</h1>
-                    @if (subtitle != null)
-                    {
-                        <p class="page-header__subtitle">@subtitle</p>
-                    }
-                </div>
+                <partial name="_PageHeader" />
                 @if (IsSectionDefined("PageActions"))
                 {
                     <div class="actions">@RenderSection("PageActions")</div>
@@ -103,8 +91,17 @@
 
         @* Só aparece quando o <main> tem a classe is-loading *@
         <div class="page-skeleton" aria-hidden="true">
-            <span class="skeleton skeleton--title"></span>
-            <div class="table-wrap">
+            <div class="page-skeleton__header">
+                <span class="skeleton skeleton--title"></span>
+                <span class="skeleton skeleton--text"></span>
+            </div>
+            <div class="grid grid--4">
+                <span class="skeleton skeleton--kpi"></span>
+                <span class="skeleton skeleton--kpi"></span>
+                <span class="skeleton skeleton--kpi"></span>
+                <span class="skeleton skeleton--kpi"></span>
+            </div>
+            <div class="card card--flush">
                 <span class="skeleton skeleton--row"></span>
                 <span class="skeleton skeleton--row"></span>
                 <span class="skeleton skeleton--row"></span>

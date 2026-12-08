@@ -7,28 +7,35 @@
         ("Tarefas", Url.Action("Index")),
         ("Nova tarefa", null)
     };
+
+    // Vindo do menu de contexto de uma lista: pré-seleciona os valores da ligação (só no GET, para não apagar o que foi submetido)
+    if (HttpMethods.IsGet(Context.Request.Method))
+    {
+        if (int.TryParse(Context.Request.Query["companyId"], out var companyId)) { Model.CompanyId = companyId; }
+        if (int.TryParse(Context.Request.Query["opportunityId"], out var opportunityId)) { Model.OpportunityId = opportunityId; }
+    }
 }
 
 <form asp-action="Create" method="post" class="card form-card">
-    <div asp-validation-summary="All"></div>
+    <partial name="_ValidationSummary" />
 
     <div class="form-grid">
         <div class="form-field form-field--full">
             <label asp-for="Title">Título</label>
             <input asp-for="Title" placeholder="Ligar ao cliente para confirmar a proposta" />
-            <span asp-validation-for="Title"></span>
+            <partial name="_FieldError" model='"Title"' />
         </div>
 
         <div class="form-field form-field--full">
             <label asp-for="Description">Descrição <span class="form-label__optional">(opcional)</span></label>
             <textarea asp-for="Description" rows="4"></textarea>
-            <span asp-validation-for="Description"></span>
+            <partial name="_FieldError" model='"Description"' />
         </div>
 
         <div class="form-field">
             <label asp-for="DueDate">Prazo</label>
             <input asp-for="DueDate" type="date" value="@Model.DueDate.ToString("yyyy-MM-dd")" />
-            <span asp-validation-for="DueDate"></span>
+            <partial name="_FieldError" model='"DueDate"' />
         </div>
 
         @if (User.IsInRole("Gestor"))
@@ -36,7 +43,7 @@
             <div class="form-field">
                 <label asp-for="AssignedToId">Responsável</label>
                 <select asp-for="AssignedToId" asp-items="(SelectList)ViewBag.Users"></select>
-                <span asp-validation-for="AssignedToId"></span>
+                <partial name="_FieldError" model='"AssignedToId"' />
             </div>
         }
         else
@@ -49,7 +56,7 @@
             <select asp-for="CompanyId" asp-items="(SelectList)ViewBag.Companies">
                 <option value="">Sem empresa</option>
             </select>
-            <span asp-validation-for="CompanyId"></span>
+            <partial name="_FieldError" model='"CompanyId"' />
         </div>
 
         <div class="form-field">
@@ -58,7 +65,7 @@
                 <option value="">Sem oportunidade</option>
             </select>
             <span class="form-help">Tem de ser uma oportunidade da empresa escolhida.</span>
-            <span asp-validation-for="OpportunityId"></span>
+            <partial name="_FieldError" model='"OpportunityId"' />
         </div>
     </div>
 

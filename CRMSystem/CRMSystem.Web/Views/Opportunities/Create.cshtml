@@ -7,22 +7,29 @@
         ("Oportunidades", Url.Action("Index")),
         ("Nova oportunidade", null)
     };
+
+    // Vindo do menu de contexto de uma lista: pré-seleciona os valores da ligação (só no GET, para não apagar o que foi submetido)
+    if (HttpMethods.IsGet(Context.Request.Method))
+    {
+        if (int.TryParse(Context.Request.Query["companyId"], out var companyId)) { Model.CompanyId = companyId; }
+        if (int.TryParse(Context.Request.Query["contactId"], out var contactId)) { Model.ContactId = contactId; }
+    }
 }
 
 <form asp-action="Create" method="post" class="card form-card">
-    <div asp-validation-summary="All"></div>
+    <partial name="_ValidationSummary" />
 
     <div class="form-grid">
         <div class="form-field form-field--full">
             <label asp-for="Title">Título</label>
             <input asp-for="Title" placeholder="Renovação do contrato anual" />
-            <span asp-validation-for="Title"></span>
+            <partial name="_FieldError" model='"Title"' />
         </div>
 
         <div class="form-field">
             <label asp-for="CompanyId">Empresa</label>
             <select asp-for="CompanyId" asp-items="(SelectList)ViewBag.Companies"></select>
-            <span asp-validation-for="CompanyId"></span>
+            <partial name="_FieldError" model='"CompanyId"' />
         </div>
 
         <div class="form-field">
@@ -31,25 +38,25 @@
                 <option value="">Sem contacto</option>
             </select>
             <span class="form-help">Tem de ser um contacto da empresa escolhida.</span>
-            <span asp-validation-for="ContactId"></span>
+            <partial name="_FieldError" model='"ContactId"' />
         </div>
 
         <div class="form-field">
             <label asp-for="Amount">Valor (€)</label>
             <input asp-for="Amount" inputmode="decimal" placeholder="2500,00" />
-            <span asp-validation-for="Amount"></span>
+            <partial name="_FieldError" model='"Amount"' />
         </div>
 
         <div class="form-field">
             <label asp-for="ExpectedCloseDate">Fecho previsto <span class="form-label__optional">(opcional)</span></label>
             <input asp-for="ExpectedCloseDate" type="date" />
-            <span asp-validation-for="ExpectedCloseDate"></span>
+            <partial name="_FieldError" model='"ExpectedCloseDate"' />
         </div>
 
         <div class="form-field form-field--full">
             <label asp-for="Notes">Notas <span class="form-label__optional">(opcional)</span></label>
             <textarea asp-for="Notes" rows="4"></textarea>
-            <span asp-validation-for="Notes"></span>
+            <partial name="_FieldError" model='"Notes"' />
         </div>
     </div>
 

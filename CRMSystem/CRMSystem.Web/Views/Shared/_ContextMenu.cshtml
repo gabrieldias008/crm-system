@@ -1,0 +1,20 @@
+@* Opções do menu de contexto de uma linha ou card; o site.js copia-as para o menu flutuante *@
+@model IEnumerable<(string Text, string Url, bool Post, string? Confirm, bool Danger)>
+
+<template data-context-menu>
+    @foreach (var item in Model)
+    {
+        var css = item.Danger ? "context-menu__item context-menu__item--danger" : "context-menu__item";
+        if (item.Post)
+        {
+            <form action="@item.Url" method="post" data-confirm="@item.Confirm">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="@css" role="menuitem" tabindex="-1">@item.Text</button>
+            </form>
+        }
+        else
+        {
+            <a class="@css" href="@item.Url" role="menuitem" tabindex="-1">@item.Text</a>
+        }
+    }
+</template>

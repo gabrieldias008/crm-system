@@ -323,7 +323,8 @@ small,
   white-space: nowrap;
 }
 
-.nav-toggle {
+/* Com .btn para ganhar à regra .btn, que vem depois e define display */
+.btn.nav-toggle {
   display: none;
   margin-left: auto;
 }
@@ -397,7 +398,7 @@ small,
     gap: 0 var(--space-4);
   }
 
-  .nav-toggle {
+  .btn.nav-toggle {
     display: inline-flex;
   }
 
@@ -986,7 +987,6 @@ input[type="radio"] {
   background: none;
   color: inherit;
   font: inherit;
-  font-size: 18px;
   line-height: 1;
   cursor: pointer;
   transition: var(--transition);
@@ -1192,7 +1192,47 @@ input[type="radio"] {
 
 .app-main.is-loading > .page-skeleton {
   display: grid;
-  gap: var(--space-6);
+  gap: var(--space-8);
+  width: 100%;
+}
+
+/* No login o <main> centra o cartão; durante o carregamento ocupa a largura toda para o skeleton */
+.page-auth .app-main.is-loading {
+  display: block;
+}
+
+.page-skeleton__header {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.page-skeleton__header .skeleton--text {
+  width: 30%;
+  max-width: 320px;
+}
+
+.page-skeleton .grid--4 .skeleton--kpi {
+  height: 104px;
+}
+
+.page-skeleton .card--flush {
+  display: grid;
+  gap: 1px;
+  background-color: var(--color-gray-200);
+}
+
+.page-skeleton .skeleton--row {
+  height: 48px;
+  border-radius: 0;
+}
+
+.page-skeleton .skeleton--row + .skeleton--row {
+  margin-top: 0;
+}
+
+.page-skeleton .skeleton--row:first-child {
+  height: 40px;
+  background-image: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1217,6 +1257,95 @@ select:-webkit-autofill {
   caret-color: var(--color-ink);
   box-shadow: 0 0 0 1000px var(--color-white) inset;
   transition: background-color 600000s 0s, color 600000s 0s;
+}
+
+/* Os campos herdam a fonte do body em todos os estados, incluindo o autocompletar */
+input,
+select,
+textarea,
+button {
+  font-family: inherit;
+  font-feature-settings: inherit;
+}
+
+/* Regras separadas: um seletor desconhecido numa lista anularia a regra inteira */
+input:-webkit-autofill {
+  font-family: inherit !important;
+  font-size: 14px !important;
+  font-weight: var(--weight-medium) !important;
+}
+
+input:-webkit-autofill::first-line {
+  font-family: var(--font-sans) !important;
+  font-size: 14px !important;
+  font-weight: var(--weight-medium) !important;
+}
+
+input:autofill {
+  font-family: inherit !important;
+  font-size: 14px !important;
+}
+
+/* Campo de password com botão de mostrar/ocultar por cima, à direita */
+.password-field {
+  position: relative;
+}
+
+.password-field input {
+  padding-right: 44px !important;
+}
+
+.password-field input::-ms-reveal {
+  display: none;
+}
+
+.password-field__toggle {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-gray-600);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: var(--transition);
+}
+
+.password-field__toggle[hidden] {
+  display: none;
+}
+
+.password-field__toggle:hover {
+  background-color: var(--color-ivory);
+  color: var(--color-ink);
+}
+
+.password-field__toggle:focus-visible {
+  border-radius: var(--radius-control);
+}
+
+.password-field__toggle svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.password-field__toggle .icon-eye-off,
+.password-field__toggle[aria-pressed="true"] .icon-eye {
+  display: none;
+}
+
+.password-field__toggle[aria-pressed="true"] .icon-eye-off {
+  display: block;
 }
 
 /* !important porque a regra de foco dos inputs tem mais especificidade e repunha o azul */
@@ -1300,7 +1429,79 @@ input:-webkit-autofill:focus {
 }
 
 .kpi__link {
+  margin-top: auto;
+  color: var(--color-secondary);
   font-size: 13px;
+  font-weight: var(--weight-medium);
+}
+
+/* Cartão de KPI inteiro como ligação */
+.kpi--link {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.kpi--link:hover {
+  text-decoration: none;
+  border-color: var(--color-gray-400);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.kpi--link:hover .kpi__link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.kpi--link:focus-visible {
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-focus);
+}
+
+/* Linha de tabela clicável: a ligação da primeira célula cobre a linha toda */
+.row-link {
+  position: relative;
+  cursor: pointer;
+}
+
+.row-link__target {
+  display: inline-flex;
+  text-decoration: none;
+}
+
+.row-link__target::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.row-link__target:hover {
+  text-decoration: none;
+}
+
+.row-link__target:focus-visible {
+  box-shadow: none;
+}
+
+.row-link:focus-within {
+  background-color: var(--color-ivory);
+  box-shadow: inset 0 0 0 2px var(--color-secondary);
+}
+
+/* Indicador do filtro aplicado numa lista */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border);
+  border-radius: var(--radius-card);
+  background-color: var(--color-ivory);
+  font-size: 14px;
 }
 
 .kpi__value--alert {
@@ -1393,4 +1594,356 @@ input:-webkit-autofill:focus {
 
 .card > p.text-muted:last-child {
   margin: 0;
+}
+
+/* Pipeline do Dashboard: gráfico e tabela lado a lado em ecrã largo */
+.pipeline {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+}
+
+.pipeline > .table-scroll {
+  border-left: var(--border);
+}
+
+@media (max-width: 900px) {
+  .pipeline {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pipeline > .table-scroll {
+    border-left: 0;
+    border-top: var(--border);
+  }
+}
+
+.chart {
+  position: relative;
+  margin: 0;
+  padding: var(--space-4) var(--space-6) var(--space-6);
+}
+
+.chart__caption {
+  margin-bottom: var(--space-3);
+  color: var(--color-gray-600);
+  font-size: 12px;
+}
+
+.chart__canvas {
+  position: relative;
+  height: 240px;
+  visibility: hidden;
+}
+
+.chart__canvas.is-ready {
+  visibility: visible;
+}
+
+.chart .skeleton--chart {
+  position: absolute;
+  left: var(--space-6);
+  right: var(--space-6);
+  bottom: var(--space-6);
+  height: 240px;
+}
+
+.skeleton[hidden] {
+  display: none;
+}
+
+.bar__fill--success {
+  background-color: var(--color-success);
+}
+
+.table .col-bar {
+  width: 25%;
+}
+
+/* Números e moeda à direita também dentro das tabelas (ganha a .table th/td) */
+.table .num {
+  text-align: right;
+}
+
+/* Ações das linhas sempre numa só linha; a tabela ganha scroll se faltar espaço */
+.table .col-actions .actions {
+  flex-wrap: nowrap;
+}
+
+/* Em ecrã estreito a primeira coluna fica fixa durante o scroll horizontal da tabela */
+@media (max-width: 720px) {
+  .table tbody tr {
+    background-color: var(--color-white);
+  }
+
+  .table-wrap .table th:first-child,
+  .table-wrap .table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background-color: inherit;
+    box-shadow: inset -1px 0 0 var(--color-gray-200);
+  }
+
+  .table-wrap .table thead th:first-child {
+    background-color: var(--color-gray-100);
+  }
+
+  .table-wrap .table tbody tr:hover td:first-child {
+    background-color: var(--color-ivory);
+  }
+}
+
+/* Alternância de vista (Tabela/Cards) */
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  border: var(--border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-white);
+}
+
+.segmented[hidden] {
+  display: none;
+}
+
+.segmented__btn {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: calc(var(--radius-control) - 2px);
+  background: transparent;
+  color: var(--color-gray-600);
+  font-size: 13px;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.segmented__btn:hover {
+  color: var(--color-ink);
+}
+
+.segmented__btn[aria-pressed="true"] {
+  background-color: var(--color-primary);
+  color: var(--color-white);
+}
+
+.segmented__btn:focus-visible {
+  border-radius: calc(var(--radius-control) - 2px);
+}
+
+/* Kanban: uma coluna por fase, com scroll horizontal quando não cabem */
+.kanban {
+  display: grid;
+  grid-auto-columns: minmax(260px, 1fr);
+  grid-auto-flow: column;
+  gap: var(--space-4);
+  overflow-x: auto;
+  padding-bottom: var(--space-2);
+  scroll-snap-type: x proximity;
+}
+
+.kanban[hidden] {
+  display: none;
+}
+
+.kanban__column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3);
+  border: var(--border);
+  border-radius: var(--radius-card);
+  background-color: var(--color-ivory);
+  scroll-snap-align: start;
+}
+
+.kanban__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.kanban__title {
+  margin: 0;
+  font-size: inherit;
+}
+
+.kanban__meta {
+  color: var(--color-gray-600);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.kanban__empty {
+  margin: 0;
+  padding: var(--space-4) 0;
+  color: var(--color-gray-600);
+  font-size: 13px;
+  text-align: center;
+}
+
+.kanban__list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* position: relative prende o texto visually-hidden ao card, senão alarga a página */
+.kanban-card {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: var(--border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-white);
+  box-shadow: var(--shadow-card);
+  transition: var(--transition);
+}
+
+.kanban-card[hidden] {
+  display: none;
+}
+
+.kanban-card:hover {
+  box-shadow: var(--shadow-card-hover);
+}
+
+.kanban-card:focus-within {
+  border-color: var(--color-gray-400);
+}
+
+.kanban-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.kanban-card__title {
+  color: var(--color-ink);
+  font-weight: var(--weight-semibold);
+  line-height: 1.35;
+}
+
+.kanban-card__more {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px -4px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-gray-600);
+  cursor: pointer;
+}
+
+.kanban-card__more:hover,
+.kanban-card__more[aria-expanded="true"] {
+  background-color: var(--color-ivory);
+  color: var(--color-ink);
+}
+
+.kanban-card__more:focus-visible {
+  border-radius: var(--radius-control);
+}
+
+.kanban-card__more svg {
+  fill: currentColor;
+}
+
+.kanban-card__company {
+  color: var(--color-gray-600);
+  font-size: 13px;
+}
+
+.kanban-card__bottom {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.kanban-card__amount {
+  color: var(--color-primary);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.kanban-card__date {
+  color: var(--color-gray-600);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Menu de contexto (botão direito, Shift+F10 ou tecla de menu) */
+.context-menu {
+  position: fixed;
+  z-index: 50;
+  min-width: 220px;
+  max-width: 300px;
+  padding: var(--space-1);
+  border: var(--border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-white);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.context-menu[hidden] {
+  display: none;
+}
+
+.context-menu form {
+  margin: 0;
+}
+
+.context-menu__item {
+  display: block;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: calc(var(--radius-control) - 2px);
+  background: transparent;
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: var(--weight-medium);
+  line-height: 1.4;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.context-menu__item:hover,
+.context-menu__item:focus {
+  outline: none;
+  background-color: var(--color-ivory);
+  box-shadow: none;
+  text-decoration: none;
+}
+
+.context-menu__item:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--color-secondary);
+}
+
+.context-menu__item--danger {
+  color: var(--text-error);
+}
+
+/* Separa a ação destrutiva das restantes */
+.context-menu form:has(.context-menu__item--danger) {
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: var(--border);
 }

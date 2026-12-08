@@ -12,31 +12,31 @@
 }
 
 <form asp-action="Edit" asp-route-id="@Context.Request.RouteValues["id"]" method="post" class="card form-card">
-    <div asp-validation-summary="All"></div>
+    <partial name="_ValidationSummary" />
 
     <div class="form-grid">
             <div class="form-field">
                 <label asp-for="FullName">Nome</label>
                 <input asp-for="FullName" placeholder="Ana Silva" />
-                <span asp-validation-for="FullName"></span>
+                <partial name="_FieldError" model='"FullName"' />
             </div>
 
             <div class="form-field">
                 <label asp-for="JobTitle">Cargo <span class="form-label__optional">(opcional)</span></label>
                 <input asp-for="JobTitle" placeholder="Diretora comercial" />
-                <span asp-validation-for="JobTitle"></span>
+                <partial name="_FieldError" model='"JobTitle"' />
             </div>
 
             <div class="form-field">
                 <label asp-for="Email">Email <span class="form-label__optional">(opcional)</span></label>
                 <input asp-for="Email" placeholder="nome@empresa.pt" />
-                <span asp-validation-for="Email"></span>
+                <partial name="_FieldError" model='"Email"' />
             </div>
 
             <div class="form-field">
                 <label asp-for="PhoneNumber">Telefone <span class="form-label__optional">(opcional)</span></label>
                 <input asp-for="PhoneNumber" placeholder="+351 910 000 000" />
-                <span asp-validation-for="PhoneNumber"></span>
+                <partial name="_FieldError" model='"PhoneNumber"' />
             </div>
     </div>
 

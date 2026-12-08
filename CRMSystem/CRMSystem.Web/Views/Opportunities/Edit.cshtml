@@ -12,7 +12,7 @@
 }
 
 <form asp-action="Edit" asp-route-id="@Context.Request.RouteValues["id"]" method="post" class="card form-card">
-    <div asp-validation-summary="All"></div>
+    <partial name="_ValidationSummary" />
 
     @* A empresa não se edita; vai escondida para o POST poder refazer a dropdown de contactos *@
     <input type="hidden" name="companyId" value="@ViewBag.CompanyId" />
@@ -21,7 +21,7 @@
         <div class="form-field form-field--full">
             <label asp-for="Title">Título</label>
             <input asp-for="Title" />
-            <span asp-validation-for="Title"></span>
+            <partial name="_FieldError" model='"Title"' />
         </div>
 
         @if (ViewBag.CompanyName != null)
@@ -37,25 +37,25 @@
             <select asp-for="ContactId" asp-items="(SelectList)ViewBag.Contacts">
                 <option value="">Sem contacto</option>
             </select>
-            <span asp-validation-for="ContactId"></span>
+            <partial name="_FieldError" model='"ContactId"' />
         </div>
 
         <div class="form-field">
             <label asp-for="Amount">Valor (€)</label>
             <input asp-for="Amount" inputmode="decimal" placeholder="2500,00" />
-            <span asp-validation-for="Amount"></span>
+            <partial name="_FieldError" model='"Amount"' />
         </div>
 
         <div class="form-field">
             <label asp-for="ExpectedCloseDate">Fecho previsto <span class="form-label__optional">(opcional)</span></label>
             <input asp-for="ExpectedCloseDate" type="date" />
-            <span asp-validation-for="ExpectedCloseDate"></span>
+            <partial name="_FieldError" model='"ExpectedCloseDate"' />
         </div>
 
         <div class="form-field form-field--full">
             <label asp-for="Notes">Notas <span class="form-label__optional">(opcional)</span></label>
             <textarea asp-for="Notes" rows="4"></textarea>
-            <span asp-validation-for="Notes"></span>
+            <partial name="_FieldError" model='"Notes"' />
         </div>
     </div>
 

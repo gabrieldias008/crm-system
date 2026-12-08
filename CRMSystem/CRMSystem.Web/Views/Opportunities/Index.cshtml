@@ -4,10 +4,66 @@
     ViewData["Title"] = "Oportunidades";
     var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
     var pt = CultureInfo.GetCultureInfo("pt-PT");
+
+    // Filtros vindos do Dashboard (?fase=Proposta ou ?estado=abertas), aplicados aqui porque a API não os recebe
+    var stageFilter = Context.Request.Query["fase"].ToString();
+    var openFilter = Context.Request.Query["estado"].ToString() == "abertas";
+    var closedStages = new[] { "Ganho", "Perdido" };
+    var opportunities = Model.AsEnumerable();
+    string? filterLabel = null;
+
+    if (!string.IsNullOrEmpty(stageFilter))
+    {
+        opportunities = opportunities.Where(o => o.IsActive && o.StageName == stageFilter);
+        filterLabel = $"Fase: {stageFilter}";
+    }
+    else if (openFilter)
+    {
+        opportunities = opportunities.Where(o => o.IsActive && !closedStages.Contains(o.StageName));
+        filterLabel = "Em aberto (todas as fases exceto Ganho e Perdido)";
+    }
+
+    var rows = opportunities.ToList();
+
+    // Kanban: fases pela ordem do pipeline, mais alguma fase nova que venha da API
+    var stageOrder = new List<string> { "Novo", "Contactado", "Proposta", "Negociação", "Ganho", "Perdido" };
+    stageOrder.AddRange(rows.Select(o => o.StageName).Distinct().Where(n => !stageOrder.Contains(n)));
+
+    List<(string Text, string Url, bool Post, string? Confirm, bool Danger)> MenuFor(CRMSystem.Web.Models.Opportunities.OpportunityViewModel o)
+    {
+        var menu = new List<(string Text, string Url, bool Post, string? Confirm, bool Danger)>
+        {
+            ("Ver detalhes", Url.Action("Details", new { id = o.OpportunityId })!, false, null, false)
+        };
+        if (User.IsInRole("Gestor") || o.OwnerId.ToString() == currentUserId)
+        {
+            menu.Add(("Editar", Url.Action("Edit", new { id = o.OpportunityId })!, false, null, false));
+        }
+        menu.Add(("Nova tarefa para esta oportunidade", Url.Action("Create", "Tasks", new { companyId = o.CompanyId, opportunityId = o.OpportunityId })!, false, null, false));
+        menu.Add(("Ver empresa", Url.Action("Details", "Companies", new { id = o.CompanyId })!, false, null, false));
+        if (o.ContactId != null)
+        {
+            menu.Add(("Ver contacto", Url.Action("Details", "Contacts", new { id = o.ContactId })!, false, null, false));
+        }
+        if (User.IsInRole("Gestor") && o.IsActive)
+        {
+            menu.Add(("Desativar", Url.Action("Deactivate", new { id = o.OpportunityId })!, true,
+                "Desativar esta oportunidade? Deixa de aparecer nas listas, mas pode ser reativada.", true));
+        }
+        return menu;
+    }
 }
 
 @section PageActions {
     <a class="btn btn-primary" asp-action="Create">Nova oportunidade</a>
+}
+
+@if (filterLabel != null)
+{
+    <div class="filter-bar">
+        <span>A mostrar: <strong>@filterLabel</strong></span>
+        <a asp-action="Index">Limpar filtro</a>
+    </div>
 }
 
 @if (Model.Count == 0)
@@ -16,14 +72,25 @@
         <partial name="_EmptyState" model='("Ainda não há oportunidades registadas.", "Criar a primeira oportunidade", Url.Action("Create"))' />
     </div>
 }
+else if (rows.Count == 0)
+{
+    <div class="card">
+        <partial name="_EmptyState" model='("Não há oportunidades ativas com este filtro.", "Ver todas as oportunidades", Url.Action("Index"))' />
+    </div>
+}
 else
 {
     <div class="stack">
         <div class="toolbar">
             <partial name="_SearchBox" model='"tabela-oportunidades"' />
+            @* Só aparece com JavaScript; sem ele fica a tabela *@
+            <div class="segmented" role="group" aria-label="Vista" data-view-switch="oportunidades" hidden>
+                <button type="button" class="segmented__btn" data-view="tabela" aria-pressed="true">Tabela</button>
+                <button type="button" class="segmented__btn" data-view="cards" aria-pressed="false">Cards</button>
+            </div>
         </div>
 
-        <div class="table-wrap">
+        <div class="table-wrap" data-view-panel="tabela">
             <table class="table" id="tabela-oportunidades">
                 <thead>
                     <tr>
@@ -39,10 +106,10 @@ else
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var oppo in Model)
+                    @foreach (var oppo in rows)
                     {
-                        <tr>
-                            <td><a asp-action="Details" asp-route-id="@oppo.OpportunityId">@oppo.Title</a></td>
+                        <tr data-context data-context-label="Ações de @oppo.Title">
+                            <td><a asp-action="Details" asp-route-id="@oppo.OpportunityId" aria-keyshortcuts="Shift+F10">@oppo.Title</a></td>
                             <td>@oppo.CompanyName</td>
                             <td>@oppo.ContactName</td>
                             <td>@oppo.OwnerName</td>
@@ -64,11 +131,62 @@ else
                                         </form>
                                     }
                                 </div>
+                                <partial name="_ContextMenu" model="MenuFor(oppo)" />
                             </td>
                         </tr>
                     }
                 </tbody>
             </table>
+        </div>
+
+        <div class="kanban" id="tabela-oportunidades-cards" data-view-panel="cards" hidden>
+            @foreach (var stage in stageOrder)
+            {
+                var items = rows.Where(o => o.StageName == stage).ToList();
+                var columnId = "fase-" + stageOrder.IndexOf(stage);
+                <section class="kanban__column" aria-labelledby="@columnId">
+                    <header class="kanban__header">
+                        <h2 id="@columnId" class="kanban__title"><partial name="_StagePill" model="stage" /></h2>
+                        <span class="kanban__meta">@items.Count · @items.Sum(o => o.Amount).ToString("N0", pt)&nbsp;€</span>
+                    </header>
+                    @if (items.Count == 0)
+                    {
+                        <p class="kanban__empty">Sem oportunidades</p>
+                    }
+                    else
+                    {
+                        <ul class="kanban__list">
+                            @foreach (var oppo in items)
+                            {
+                                <li class="kanban-card" data-context data-filter-item data-context-label="Ações de @oppo.Title">
+                                    <div class="kanban-card__top">
+                                        <a class="kanban-card__title" asp-action="Details" asp-route-id="@oppo.OpportunityId" aria-keyshortcuts="Shift+F10">@oppo.Title</a>
+                                        <button type="button" class="kanban-card__more" data-context-trigger aria-haspopup="menu" aria-expanded="false"
+                                                aria-label="Mais ações para @oppo.Title">
+                                            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+                                                <circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                    <span class="kanban-card__company">@oppo.CompanyName</span>
+                                    <div class="kanban-card__bottom">
+                                        <span class="kanban-card__amount">@oppo.Amount.ToString("N2", pt)&nbsp;€</span>
+                                        @if (oppo.ExpectedCloseDate != null)
+                                        {
+                                            <span class="kanban-card__date"><span class="visually-hidden">Fecho previsto </span>@oppo.ExpectedCloseDate?.ToString("dd/MM/yyyy")</span>
+                                        }
+                                    </div>
+                                    @if (!oppo.IsActive)
+                                    {
+                                        <partial name="_StatusPill" model='("Inativa", "error")' />
+                                    }
+                                    <partial name="_ContextMenu" model="MenuFor(oppo)" />
+                                </li>
+                            }
+                        </ul>
+                    }
+                </section>
+            }
         </div>
     </div>
 }

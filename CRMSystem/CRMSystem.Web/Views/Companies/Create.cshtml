@@ -10,7 +10,7 @@
 }
 
 <form asp-action="Create" method="post" class="card form-card">
-    <div asp-validation-summary="All"></div>
+    <partial name="_ValidationSummary" />
 
         <div class="form-grid">
             <h2 class="form-section-title">Dados gerais</h2>
@@ -18,7 +18,7 @@
             <div class="form-field">
                 <label asp-for="CompanyName">Nome</label>
                 <input asp-for="CompanyName" placeholder="Empresa Exemplo, Lda." />
-                <span asp-validation-for="CompanyName"></span>
+                <partial name="_FieldError" model='"CompanyName"' />
             </div>
 
             <div class="form-field">
@@ -26,7 +26,7 @@
                 <select asp-for="AreaId" asp-items="ViewBag.Areas">
                     <option value="">Selecionar área</option>
                 </select>
-                <span asp-validation-for="AreaId"></span>
+                <partial name="_FieldError" model='"AreaId"' />
             </div>
 
             <h2 class="form-section-title">Contactos da empresa</h2>
@@ -34,19 +34,19 @@
             <div class="form-field">
                 <label asp-for="Email">Email <span class="form-label__optional">(opcional)</span></label>
                 <input asp-for="Email" placeholder="geral@empresa.pt" />
-                <span asp-validation-for="Email"></span>
+                <partial name="_FieldError" model='"Email"' />
             </div>
 
             <div class="form-field">
                 <label asp-for="PhoneNumber">Telefone <span class="form-label__optional">(opcional)</span></label>
                 <input asp-for="PhoneNumber" placeholder="+351 210 000 000" />
-                <span asp-validation-for="PhoneNumber"></span>
+                <partial name="_FieldError" model='"PhoneNumber"' />
             </div>
 
             <div class="form-field form-field--full">
                 <label asp-for="Website">Website <span class="form-label__optional">(opcional)</span></label>
                 <input asp-for="Website" placeholder="https://www.empresa.pt" />
-                <span asp-validation-for="Website"></span>
+                <partial name="_FieldError" model='"Website"' />
             </div>
 
             <h2 class="form-section-title">Morada</h2>
@@ -54,25 +54,25 @@
             <div class="form-field form-field--full">
                 <label asp-for="StreetAddress">Morada <span class="form-label__optional">(opcional)</span></label>
                 <input asp-for="StreetAddress" placeholder="Rua Exemplo, 10" />
-                <span asp-validation-for="StreetAddress"></span>
+                <partial name="_FieldError" model='"StreetAddress"' />
             </div>
 
             <div class="form-field">
                 <label asp-for="PostalCode">Código postal <span class="form-label__optional">(opcional)</span></label>
                 <input asp-for="PostalCode" placeholder="1000-001" />
-                <span asp-validation-for="PostalCode"></span>
+                <partial name="_FieldError" model='"PostalCode"' />
             </div>
 
             <div class="form-field">
                 <label asp-for="City">Cidade <span class="form-label__optional">(opcional)</span></label>
                 <input asp-for="City" placeholder="Lisboa" />
-                <span asp-validation-for="City"></span>
+                <partial name="_FieldError" model='"City"' />
             </div>
 
             <div class="form-field">
                 <label asp-for="Country">País <span class="form-label__optional">(opcional)</span></label>
                 <input asp-for="Country" placeholder="Portugal" />
-                <span asp-validation-for="Country"></span>
+                <partial name="_FieldError" model='"Country"' />
             </div>
         </div>
 

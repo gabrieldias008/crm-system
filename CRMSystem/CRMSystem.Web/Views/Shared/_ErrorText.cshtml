@@ -1,0 +1,41 @@
+@* Traduz as mensagens de validação padrão do ASP.NET; as que já vêm em português passam sem alteração *@
+@model (string Field, string Message)
+@{
+    var message = Model.Message;
+    var isChoice = Model.Field.EndsWith("Id");
+    string text;
+
+    if (message.Contains("field is required") || message.Contains("was not provided"))
+    {
+        text = isChoice ? "Escolhe uma opção." : "Preenche este campo.";
+    }
+    else if (message.Contains("is not a valid e-mail address"))
+    {
+        text = "Introduz um email válido, por exemplo nome@empresa.pt.";
+    }
+    else if (message.Contains("is not a valid phone number"))
+    {
+        text = "Introduz um número de telefone válido.";
+    }
+    else if (message.Contains("fully-qualified"))
+    {
+        text = "Introduz um endereço completo, começado por https://.";
+    }
+    else if (message.Contains("maximum length"))
+    {
+        text = "O texto é demasiado longo.";
+    }
+    else if (message.Contains("must be between"))
+    {
+        text = isChoice ? "Escolhe uma opção." : "Introduz um valor igual ou superior a 0.";
+    }
+    else if (message.StartsWith("The value") || message.Contains("must be a number"))
+    {
+        text = isChoice ? "Escolhe uma opção." : "Introduz um valor válido.";
+    }
+    else
+    {
+        text = message;
+    }
+}
+@text

@@ -4,6 +4,31 @@
     ViewData["Title"] = "Empresas";
     // Id do utilizador autenticado (claim NameIdentifier, guardado no login)
     var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+    // Atalhos do menu de contexto: ligações que já existem, com a empresa pré-selecionada nos formulários
+    List<(string Text, string Url, bool Post, string? Confirm, bool Danger)> MenuFor(CRMSystem.Web.Models.Companies.CompanyViewModel c)
+    {
+        var menu = new List<(string Text, string Url, bool Post, string? Confirm, bool Danger)>
+        {
+            ("Ver detalhes", Url.Action("Details", new { id = c.CompanyId })!, false, null, false)
+        };
+        if (User.IsInRole("Gestor") || c.OwnerId.ToString() == currentUserId)
+        {
+            menu.Add(("Editar", Url.Action("Edit", new { id = c.CompanyId })!, false, null, false));
+        }
+        if (c.IsActive)
+        {
+            menu.Add(("Novo contacto", Url.Action("Create", "Contacts", new { companyId = c.CompanyId })!, false, null, false));
+            menu.Add(("Nova oportunidade", Url.Action("Create", "Opportunities", new { companyId = c.CompanyId })!, false, null, false));
+            menu.Add(("Nova tarefa", Url.Action("Create", "Tasks", new { companyId = c.CompanyId })!, false, null, false));
+        }
+        if (User.IsInRole("Gestor") && c.IsActive)
+        {
+            menu.Add(("Desativar", Url.Action("Deactivate", new { id = c.CompanyId })!, true,
+                "Desativar esta empresa? Deixa de aparecer nas listas, mas pode ser reativada.", true));
+        }
+        return menu;
+    }
 }
 
 @section PageActions {
@@ -39,8 +64,8 @@ else
                 <tbody>
                     @foreach (var company in Model)
                     {
-                        <tr>
-                            <td><a asp-action="Details" asp-route-id="@company.CompanyId">@company.CompanyName</a></td>
+                        <tr data-context data-context-label="Ações de @company.CompanyName">
+                            <td><a asp-action="Details" asp-route-id="@company.CompanyId" aria-keyshortcuts="Shift+F10">@company.CompanyName</a></td>
                             <td>@company.OwnerName</td>
                             <td>@company.AreaName</td>
                             <td>@company.City</td>
@@ -60,6 +85,7 @@ else
                                         </form>
                                     }
                                 </div>
+                                <partial name="_ContextMenu" model="MenuFor(company)" />
                             </td>
                         </tr>
                     }

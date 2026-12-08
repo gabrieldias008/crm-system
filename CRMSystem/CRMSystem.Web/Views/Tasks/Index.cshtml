@@ -5,16 +5,66 @@
     var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
     var tasks = Model ?? new List<CRMSystem.Web.Models.Tasks.TaskViewModel>();
     var today = DateTime.Today;
+
+    // Filtro vindo do Dashboard (?estado=em-atraso), aplicado aqui porque a API não o recebe
+    var overdueFilter = Context.Request.Query["estado"].ToString() == "em-atraso";
+    var rows = overdueFilter
+        ? tasks.Where(t => !t.IsCompleted && t.DueDate.Date < today).ToList()
+        : tasks;
+
+    // Atalhos do menu de contexto: as mesmas ações da linha, mais a empresa e a oportunidade ligadas
+    List<(string Text, string Url, bool Post, string? Confirm, bool Danger)> MenuFor(CRMSystem.Web.Models.Tasks.TaskViewModel t, bool canEdit)
+    {
+        var menu = new List<(string Text, string Url, bool Post, string? Confirm, bool Danger)>
+        {
+            ("Ver detalhes", Url.Action("Details", new { id = t.TaskItemId })!, false, null, false)
+        };
+        if (canEdit && !t.IsCompleted)
+        {
+            menu.Add(("Concluir", Url.Action("Complete", new { id = t.TaskItemId })!, true, null, false));
+        }
+        if (canEdit)
+        {
+            menu.Add(("Editar", Url.Action("Edit", new { id = t.TaskItemId })!, false, null, false));
+        }
+        if (t.CompanyId != null)
+        {
+            menu.Add(("Ver empresa", Url.Action("Details", "Companies", new { id = t.CompanyId })!, false, null, false));
+        }
+        if (t.OpportunityId != null)
+        {
+            menu.Add(("Ver oportunidade", Url.Action("Details", "Opportunities", new { id = t.OpportunityId })!, false, null, false));
+        }
+        if (User.IsInRole("Gestor"))
+        {
+            menu.Add(("Apagar", Url.Action("Delete", new { id = t.TaskItemId })!, true, "Apagar esta tarefa? Esta ação não pode ser desfeita.", true));
+        }
+        return menu;
+    }
 }
 
 @section PageActions {
     <a class="btn btn-primary" asp-action="Create">Nova tarefa</a>
 }
 
+@if (overdueFilter)
+{
+    <div class="filter-bar">
+        <span>A mostrar: <strong>Tarefas em atraso</strong></span>
+        <a asp-action="Index">Limpar filtro</a>
+    </div>
+}
+
 @if (tasks.Count == 0)
 {
     <div class="card">
         <partial name="_EmptyState" model='("Ainda não tens tarefas.", "Criar a primeira tarefa", Url.Action("Create"))' />
+    </div>
+}
+else if (rows.Count == 0)
+{
+    <div class="card">
+        <partial name="_EmptyState" model='("Não tens tarefas em atraso.", "Ver todas as tarefas", Url.Action("Index"))' />
     </div>
 }
 else
@@ -38,12 +88,12 @@ else
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var t in tasks)
+                    @foreach (var t in rows)
                     {
                         var canEdit = User.IsInRole("Gestor") || t.AssignedToId.ToString() == currentUserId;
                         var overdue = !t.IsCompleted && t.DueDate.Date < today;
-                        <tr>
-                            <td><a asp-action="Details" asp-route-id="@t.TaskItemId">@t.Title</a></td>
+                        <tr data-context data-context-label="Ações de @t.Title">
+                            <td><a asp-action="Details" asp-route-id="@t.TaskItemId" aria-keyshortcuts="Shift+F10">@t.Title</a></td>
                             <td class="nowrap">@t.DueDate.ToString("dd/MM/yyyy")</td>
                             <td>@t.AssignedToName</td>
                             <td>@t.CompanyName</td>
@@ -82,6 +132,7 @@ else
                                         </form>
                                     }
                                 </div>
+                                <partial name="_ContextMenu" model="MenuFor(t, canEdit)" />
                             </td>
                         </tr>
                     }

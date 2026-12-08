@@ -3,6 +3,31 @@
 @{
     ViewData["Title"] = "Contactos";
     var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+    // Atalhos do menu de contexto: ligações que já existem, com a empresa e o contacto pré-selecionados
+    List<(string Text, string Url, bool Post, string? Confirm, bool Danger)> MenuFor(CRMSystem.Web.Models.Contacts.ContactViewModel c)
+    {
+        var menu = new List<(string Text, string Url, bool Post, string? Confirm, bool Danger)>
+        {
+            ("Ver detalhes", Url.Action("Details", new { id = c.ContactId })!, false, null, false)
+        };
+        if (User.IsInRole("Gestor") || c.CompanyOwnerId.ToString() == currentUserId)
+        {
+            menu.Add(("Editar", Url.Action("Edit", new { id = c.ContactId })!, false, null, false));
+        }
+        menu.Add(("Ver empresa", Url.Action("Details", "Companies", new { id = c.CompanyId })!, false, null, false));
+        if (c.IsActive)
+        {
+            menu.Add(("Nova oportunidade", Url.Action("Create", "Opportunities", new { companyId = c.CompanyId, contactId = c.ContactId })!, false, null, false));
+            menu.Add(("Nova tarefa", Url.Action("Create", "Tasks", new { companyId = c.CompanyId })!, false, null, false));
+        }
+        if (User.IsInRole("Gestor") && c.IsActive)
+        {
+            menu.Add(("Desativar", Url.Action("Deactivate", new { id = c.ContactId })!, true,
+                "Desativar este contacto? Deixa de aparecer nas listas, mas pode ser reativado.", true));
+        }
+        return menu;
+    }
 }
 
 @section PageActions {
@@ -39,8 +64,8 @@ else
                 <tbody>
                     @foreach (var contact in Model)
                     {
-                        <tr>
-                            <td><a asp-action="Details" asp-route-id="@contact.ContactId">@contact.FullName</a></td>
+                        <tr data-context data-context-label="Ações de @contact.FullName">
+                            <td><a asp-action="Details" asp-route-id="@contact.ContactId" aria-keyshortcuts="Shift+F10">@contact.FullName</a></td>
                             <td>@contact.CompanyName</td>
                             <td>@contact.JobTitle</td>
                             <td>@contact.Email</td>
@@ -61,6 +86,7 @@ else
                                         </form>
                                     }
                                 </div>
+                                <partial name="_ContextMenu" model="MenuFor(contact)" />
                             </td>
                         </tr>
                     }
