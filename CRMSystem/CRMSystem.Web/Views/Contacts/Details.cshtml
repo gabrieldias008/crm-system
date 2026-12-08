@@ -19,7 +19,7 @@
     @if (User.IsInRole("Gestor") && Model.IsActive)
     {
         <form asp-action="Deactivate" asp-route-id="@Model.ContactId" method="post"
-              data-confirm="Desativar este contacto? Deixa de aparecer nas listas, mas pode ser reativado.">
+              data-confirm="Desativar este contacto? Fica marcado como inativo e deixa de aparecer nos formulários e nas listas dos comerciais.">
             <button type="submit" class="btn btn-danger" data-loading-text="A desativar...">Desativar</button>
         </form>
     }

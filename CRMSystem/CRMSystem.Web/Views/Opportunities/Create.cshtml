@@ -8,6 +8,12 @@
         ("Nova oportunidade", null)
     };
 
+    // O modelo novo traz 0 e o campo abria com "0,00": o texto escrito juntava-se a esse valor (ex.: "3200.500,00").
+    // Fica vazio na primeira abertura; depois de um erro mostra exatamente o que foi escrito.
+    var amountValue = ViewData.ModelState.TryGetValue("Amount", out var amountState) && amountState.AttemptedValue != null
+        ? amountState.AttemptedValue
+        : (Model.Amount == 0 ? "" : Model.Amount.ToString("0.00", CultureInfo.GetCultureInfo("pt-PT")));
+
     // Vindo do menu de contexto de uma lista: pré-seleciona os valores da ligação (só no GET, para não apagar o que foi submetido)
     if (HttpMethods.IsGet(Context.Request.Method))
     {
@@ -43,7 +49,8 @@
 
         <div class="form-field">
             <label asp-for="Amount">Valor (€)</label>
-            <input asp-for="Amount" inputmode="decimal" placeholder="2500,00" />
+            <input asp-for="Amount" value="@amountValue" inputmode="decimal" placeholder="2500,00" aria-describedby="Amount-ajuda" />
+            <span class="form-help" id="Amount-ajuda">Usa vírgula, ex.: 3200,50</span>
             <partial name="_FieldError" model='"Amount"' />
         </div>
 

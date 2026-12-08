@@ -9,9 +9,20 @@
         (Model.Title, Url.Action("Details", new { id })),
         ("Editar", null)
     };
+
+    // O modelo de edição não traz a fase: chega pela ligação "Editar" (?fase=) e só se mostra se for uma fase conhecida
+    var knownStages = new[] { "Novo", "Contactado", "Proposta", "Negociação", "Ganho", "Perdido" };
+    var stage = Context.Request.Query["fase"].ToString();
+    ViewData["HeaderStage"] = knownStages.Contains(stage) ? stage : null;
+    ViewData["HeaderStageLink"] = Url.Action("Details", new { id }) + "#mudar-fase";
+    ViewData["HeaderPills"] = new[] { Model.IsActive ? ("Ativa", "success") : ("Inativa", "error") };
 }
 
-<form asp-action="Edit" asp-route-id="@Context.Request.RouteValues["id"]" method="post" class="card form-card">
+@section PageActions {
+    <a class="btn btn-secondary" asp-action="Details" asp-route-id="@id">Ver detalhes</a>
+}
+
+<form asp-action="Edit" asp-route-id="@id" asp-route-fase="@ViewData["HeaderStage"]" method="post" class="card form-card">
     <partial name="_ValidationSummary" />
 
     @* A empresa não se edita; vai escondida para o POST poder refazer a dropdown de contactos *@
@@ -42,7 +53,8 @@
 
         <div class="form-field">
             <label asp-for="Amount">Valor (€)</label>
-            <input asp-for="Amount" inputmode="decimal" placeholder="2500,00" />
+            <input asp-for="Amount" inputmode="decimal" placeholder="2500,00" aria-describedby="Amount-ajuda" />
+            <span class="form-help" id="Amount-ajuda">Usa vírgula, ex.: 3200,50</span>
             <partial name="_FieldError" model='"Amount"' />
         </div>
 
@@ -61,9 +73,11 @@
 
     @if (User.IsInRole("Gestor"))
     {
-        <div class="form-check">
-            <input asp-for="IsActive" />
-            <label asp-for="IsActive">Oportunidade ativa</label>
+        <div class="form-check-group">
+            <div class="form-check">
+                <input asp-for="IsActive" />
+                <label asp-for="IsActive">Oportunidade ativa</label>
+            </div>
         </div>
     }
     else
@@ -73,7 +87,7 @@
     }
 
     <div class="form-actions">
-        <button type="submit" class="btn btn-primary">Guardar alterações</button>
-        <a class="btn btn-secondary" asp-action="Details" asp-route-id="@Context.Request.RouteValues["id"]">Cancelar</a>
+        <button type="submit" class="btn btn-primary" data-loading-text="A guardar...">Guardar alterações</button>
+        <a class="btn btn-secondary" asp-action="Details" asp-route-id="@id">Cancelar</a>
     </div>
 </form>

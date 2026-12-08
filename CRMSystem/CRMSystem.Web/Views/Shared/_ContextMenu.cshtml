@@ -7,10 +7,21 @@
         var css = item.Danger ? "context-menu__item context-menu__item--danger" : "context-menu__item";
         if (item.Post)
         {
-            <form action="@item.Url" method="post" data-confirm="@item.Confirm">
-                @Html.AntiForgeryToken()
-                <button type="submit" class="@css" role="menuitem" tabindex="-1">@item.Text</button>
-            </form>
+            @* O atributo data-confirm só existe quando há pergunta a fazer *@
+            if (item.Confirm != null)
+            {
+                <form action="@item.Url" method="post" data-confirm="@item.Confirm">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="@css" role="menuitem" tabindex="-1">@item.Text</button>
+                </form>
+            }
+            else
+            {
+                <form action="@item.Url" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="@css" role="menuitem" tabindex="-1">@item.Text</button>
+                </form>
+            }
         }
         else
         {

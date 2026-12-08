@@ -162,7 +162,7 @@ O texto faz parte da interface. Deve ser claro, curto e consistente, em **portug
 | **Títulos de página** | Substantivo, sem pontuação final | "Oportunidades", "Nova tarefa" |
 | **Rótulos de campos** | Substantivo curto; indicar "(opcional)" quando for o caso | "Contacto (opcional)" |
 | **Placeholders** | Exemplo de formato, nunca repetem o rótulo | "nome@empresa.pt" |
-| **Ações destrutivas** | Dizer o que se perde e se é reversível | "Desativar esta empresa? Deixa de aparecer nas listas, mas pode ser reativada." |
+| **Ações destrutivas** | Dizer o que se perde e se é reversível | "Desativar esta empresa? Fica marcada como inativa e deixa de aparecer nos formulários e nas listas dos comerciais." |
 | **Datas** | `dd/MM/yyyy` e `dd/MM/yyyy HH:mm`; prazos em atraso com o texto "Em atraso" | "10/12/2026" |
 | **Valores** | Formato português, símbolo depois do valor com espaço | "2 500,00 €" |
 | **Vazios** | Explicar e oferecer a próxima ação | "Ainda não tens tarefas. Cria a primeira." |

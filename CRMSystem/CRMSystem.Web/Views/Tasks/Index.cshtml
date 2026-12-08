@@ -25,7 +25,7 @@
         }
         if (canEdit)
         {
-            menu.Add(("Editar", Url.Action("Edit", new { id = t.TaskItemId })!, false, null, false));
+            menu.Add(("Editar", Url.Action("Edit", new { id = t.TaskItemId, estado = t.IsCompleted ? "concluida" : "pendente" })!, false, null, false));
         }
         if (t.CompanyId != null)
         {
@@ -55,16 +55,17 @@
     </div>
 }
 
-@if (tasks.Count == 0)
+@* Com filtro ativo a mensagem fala do filtro, mesmo que ainda não haja tarefas nenhumas *@
+@if (overdueFilter && rows.Count == 0)
 {
     <div class="card">
-        <partial name="_EmptyState" model='("Ainda não tens tarefas.", "Criar a primeira tarefa", Url.Action("Create"))' />
+        <partial name="_EmptyState" model='("Nenhuma tarefa corresponde ao filtro.", "Limpar filtro", Url.Action("Index"))' />
     </div>
 }
-else if (rows.Count == 0)
+else if (tasks.Count == 0)
 {
     <div class="card">
-        <partial name="_EmptyState" model='("Não tens tarefas em atraso.", "Ver todas as tarefas", Url.Action("Index"))' />
+        <partial name="_EmptyState" model='("Ainda não há tarefas registadas.", "Criar a primeira tarefa", Url.Action("Create"))' />
     </div>
 }
 else
@@ -122,7 +123,7 @@ else
                                                 <button type="submit" class="btn btn-secondary btn-sm" data-loading-text="A concluir...">Concluir</button>
                                             </form>
                                         }
-                                        <a class="btn btn-secondary btn-sm" asp-action="Edit" asp-route-id="@t.TaskItemId">Editar</a>
+                                        <a class="btn btn-secondary btn-sm" asp-action="Edit" asp-route-id="@t.TaskItemId" asp-route-estado="@(t.IsCompleted ? "concluida" : "pendente")">Editar</a>
                                     }
                                     @if (User.IsInRole("Gestor"))
                                     {

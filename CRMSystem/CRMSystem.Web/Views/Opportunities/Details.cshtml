@@ -15,12 +15,12 @@
 @section PageActions {
     @if (canEdit)
     {
-        <a class="btn btn-secondary" asp-action="Edit" asp-route-id="@Model.OpportunityId">Editar oportunidade</a>
+        <a class="btn btn-secondary" asp-action="Edit" asp-route-id="@Model.OpportunityId" asp-route-fase="@Model.StageName">Editar oportunidade</a>
     }
     @if (User.IsInRole("Gestor") && Model.IsActive)
     {
         <form asp-action="Deactivate" asp-route-id="@Model.OpportunityId" method="post"
-              data-confirm="Desativar esta oportunidade? Deixa de aparecer nas listas, mas pode ser reativada.">
+              data-confirm="Desativar esta oportunidade? Fica marcada como inativa e deixa de contar no Dashboard e nas listas dos comerciais.">
             <button type="submit" class="btn btn-danger" data-loading-text="A desativar...">Desativar</button>
         </form>
     }
@@ -74,7 +74,7 @@
     <div class="stack">
         @if (canEdit)
         {
-            <section class="card">
+            <section class="card" id="mudar-fase">
                 <div class="card__header">
                     <h2>Mudar de fase</h2>
                 </div>

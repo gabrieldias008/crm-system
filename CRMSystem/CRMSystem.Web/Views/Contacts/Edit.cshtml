@@ -9,9 +9,19 @@
         (Model.FullName, Url.Action("Details", new { id })),
         ("Editar", null)
     };
+    var pills = new List<(string Text, string Tone)> { Model.IsActive ? ("Ativo", "success") : ("Inativo", "error") };
+    if (Model.IsPrimary)
+    {
+        pills.Add(("Principal", "info"));
+    }
+    ViewData["HeaderPills"] = pills;
 }
 
-<form asp-action="Edit" asp-route-id="@Context.Request.RouteValues["id"]" method="post" class="card form-card">
+@section PageActions {
+    <a class="btn btn-secondary" asp-action="Details" asp-route-id="@id">Ver detalhes</a>
+}
+
+<form asp-action="Edit" asp-route-id="@id" method="post" class="card form-card">
     <partial name="_ValidationSummary" />
 
     <div class="form-grid">
@@ -62,7 +72,7 @@
     <p class="form-help">Ao marcar este contacto como principal, o contacto principal anterior da empresa deixa de o ser.</p>
 
     <div class="form-actions">
-        <button type="submit" class="btn btn-primary">Guardar alterações</button>
-        <a class="btn btn-secondary" asp-action="Details" asp-route-id="@Context.Request.RouteValues["id"]">Cancelar</a>
+        <button type="submit" class="btn btn-primary" data-loading-text="A guardar...">Guardar alterações</button>
+        <a class="btn btn-secondary" asp-action="Details" asp-route-id="@id">Cancelar</a>
     </div>
 </form>

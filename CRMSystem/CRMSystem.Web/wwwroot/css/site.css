@@ -840,7 +840,9 @@ input[type="radio"] {
   font-variant-numeric: tabular-nums;
 }
 
+/* position: relative prende os elementos absolutos (texto visually-hidden) ao contentor com scroll */
 .table-wrap {
+  position: relative;
   overflow-x: auto;
   border: var(--border);
   border-radius: var(--radius-card);
@@ -1039,6 +1041,16 @@ input[type="radio"] {
 .page-header__subtitle {
   margin: var(--space-1) 0 0;
   color: var(--color-gray-600);
+}
+
+/* Etiquetas de estado e fase por baixo do título (páginas Editar) */
+.page-header__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  font-size: 14px;
 }
 
 .breadcrumbs {
@@ -1580,6 +1592,7 @@ input:-webkit-autofill:focus {
 
 /* Scroll horizontal das tabelas dentro de cartões em ecrãs estreitos */
 .table-scroll {
+  position: relative;
   overflow-x: auto;
 }
 
@@ -1733,13 +1746,15 @@ input:-webkit-autofill:focus {
   border-radius: calc(var(--radius-control) - 2px);
 }
 
-/* Kanban: uma coluna por fase, com scroll horizontal quando não cabem */
+/* Kanban: colunas de largura fixa; o scroll é só horizontal, no quadro */
 .kanban {
   display: grid;
-  grid-auto-columns: minmax(260px, 1fr);
+  grid-auto-columns: 280px;
   grid-auto-flow: column;
+  align-items: start;
   gap: var(--space-4);
   overflow-x: auto;
+  overflow-y: hidden;
   padding-bottom: var(--space-2);
   scroll-snap-type: x proximity;
 }
@@ -1758,6 +1773,14 @@ input:-webkit-autofill:focus {
   border-radius: var(--radius-card);
   background-color: var(--color-ivory);
   scroll-snap-align: start;
+  transition: var(--transition);
+}
+
+/* Coluna onde o card arrastado vai ser largado */
+.kanban__column.is-drop-target {
+  border-color: var(--color-gray-600);
+  border-style: dashed;
+  background-color: var(--color-white);
 }
 
 .kanban__header {
@@ -1790,6 +1813,7 @@ input:-webkit-autofill:focus {
 .kanban__list {
   display: grid;
   gap: var(--space-2);
+  min-height: var(--space-8);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1799,6 +1823,7 @@ input:-webkit-autofill:focus {
 .kanban-card {
   position: relative;
   display: grid;
+  min-width: 0;
   gap: var(--space-1);
   padding: var(--space-3);
   border: var(--border);
@@ -1820,6 +1845,19 @@ input:-webkit-autofill:focus {
   border-color: var(--color-gray-400);
 }
 
+.kanban-card[data-can-move] {
+  cursor: grab;
+}
+
+.kanban-card.is-dragging {
+  opacity: 0.5;
+}
+
+.kanban-card[aria-busy="true"] {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
 .kanban-card__top {
   display: flex;
   align-items: flex-start;
@@ -1827,10 +1865,32 @@ input:-webkit-autofill:focus {
   gap: var(--space-2);
 }
 
+/* Textos longos partem em qualquer ponto e ficam limitados a poucas linhas com reticências */
+.kanban-card__title,
+.kanban-card__company,
+.kanban-card__notes {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+}
+
 .kanban-card__title {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
   color: var(--color-ink);
   font-weight: var(--weight-semibold);
   line-height: 1.35;
+}
+
+.kanban-card__notes {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  margin: 0;
+  color: var(--color-gray-600);
+  font-size: 13px;
+  line-height: 1.4;
 }
 
 .kanban-card__more {
@@ -1864,6 +1924,8 @@ input:-webkit-autofill:focus {
 }
 
 .kanban-card__company {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   color: var(--color-gray-600);
   font-size: 13px;
 }
@@ -1935,6 +1997,14 @@ input:-webkit-autofill:focus {
 
 .context-menu__item:focus-visible {
   box-shadow: inset 0 0 0 2px var(--color-secondary);
+}
+
+.context-menu__heading {
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  color: var(--color-gray-600);
+  font-size: 12px;
+  font-weight: var(--weight-semibold);
 }
 
 .context-menu__item--danger {

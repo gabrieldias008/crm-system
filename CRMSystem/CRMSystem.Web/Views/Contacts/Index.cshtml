@@ -24,7 +24,7 @@
         if (User.IsInRole("Gestor") && c.IsActive)
         {
             menu.Add(("Desativar", Url.Action("Deactivate", new { id = c.ContactId })!, true,
-                "Desativar este contacto? Deixa de aparecer nas listas, mas pode ser reativado.", true));
+                "Desativar este contacto? Fica marcado como inativo e deixa de aparecer nos formulários e nas listas dos comerciais.", true));
         }
         return menu;
     }
@@ -81,7 +81,7 @@ else
                                     @if (User.IsInRole("Gestor") && contact.IsActive)
                                     {
                                         <form asp-action="Deactivate" asp-route-id="@contact.ContactId" method="post"
-                                              data-confirm="Desativar este contacto? Deixa de aparecer nas listas, mas pode ser reativado.">
+                                              data-confirm="Desativar este contacto? Fica marcado como inativo e deixa de aparecer nos formulários e nas listas dos comerciais.">
                                             <button type="submit" class="btn btn-danger btn-sm" data-loading-text="A desativar...">Desativar</button>
                                         </form>
                                     }

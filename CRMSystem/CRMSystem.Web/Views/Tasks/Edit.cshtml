@@ -2,16 +2,31 @@
 
 @{
     ViewData["Title"] = "Editar tarefa";
-    var id = ViewContext.RouteData.Values["id"];
+    var id = Context.Request.RouteValues["id"];
     ViewData["Breadcrumbs"] = new (string Text, string? Href)[]
     {
         ("Tarefas", Url.Action("Index")),
         (Model.Title, Url.Action("Details", new { id })),
         ("Editar", null)
     };
+
+    // O modelo de edição não diz se a tarefa está concluída: chega pela ligação "Editar" (?estado=)
+    var state = Context.Request.Query["estado"].ToString();
+    if (state == "concluida")
+    {
+        ViewData["HeaderPills"] = new[] { ("Concluída", "success") };
+    }
+    else if (state == "pendente")
+    {
+        ViewData["HeaderPills"] = new[] { Model.DueDate.Date < DateTime.Today ? ("Em atraso", "error") : ("Pendente", "gray") };
+    }
 }
 
-<form asp-action="Edit" asp-route-id="@ViewContext.RouteData.Values["id"]" method="post" class="card form-card">
+@section PageActions {
+    <a class="btn btn-secondary" asp-action="Details" asp-route-id="@id">Ver detalhes</a>
+}
+
+<form asp-action="Edit" asp-route-id="@id" asp-route-estado="@(state is "concluida" or "pendente" ? state : null)" method="post" class="card form-card">
     <partial name="_ValidationSummary" />
 
     <div class="form-grid">
@@ -65,7 +80,7 @@
     </div>
 
     <div class="form-actions">
-        <button type="submit" class="btn btn-primary">Guardar alterações</button>
-        <a class="btn btn-secondary" asp-action="Details" asp-route-id="@ViewContext.RouteData.Values["id"]">Cancelar</a>
+        <button type="submit" class="btn btn-primary" data-loading-text="A guardar...">Guardar alterações</button>
+        <a class="btn btn-secondary" asp-action="Details" asp-route-id="@id">Cancelar</a>
     </div>
 </form>
