@@ -154,6 +154,11 @@ namespace CRMSystem.Api.Controllers
                 return NotFound();
             }
 
+            if (!company.IsActive && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
+            }
+
             return Ok(company);
         }
 

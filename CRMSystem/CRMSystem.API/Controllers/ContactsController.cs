@@ -32,7 +32,7 @@ namespace CRMSystem.Api.Controllers
 
             if (!includeInactive)
             {
-                query = query.Where(c => c.IsActive);
+                query = query.Where(c => c.IsActive && c.Company.IsActive);
             }
 
             var contacts = await query.Select(c => new ContactResponseDto
@@ -47,7 +47,8 @@ namespace CRMSystem.Api.Controllers
                 PhoneNumber = c.PhoneNumber,
                 IsPrimary = c.IsPrimary,
                 IsActive = c.IsActive,
-                CreatedAt = c.CreatedAt
+                CreatedAt = c.CreatedAt,
+                CompanyIsActive = c.Company.IsActive
             }).ToListAsync();
 
             return Ok(contacts);
@@ -69,12 +70,18 @@ namespace CRMSystem.Api.Controllers
                     PhoneNumber = c.PhoneNumber,
                     IsPrimary = c.IsPrimary,
                     IsActive = c.IsActive,
-                    CreatedAt = c.CreatedAt
+                    CreatedAt = c.CreatedAt,
+                    CompanyIsActive = c.Company.IsActive
                 }).FirstOrDefaultAsync();
 
             if (contact == null)
             {
                 return NotFound();
+            }
+
+            if ((!contact.IsActive || !contact.CompanyIsActive) && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
             }
 
             return Ok(contact);
@@ -141,7 +148,8 @@ namespace CRMSystem.Api.Controllers
                     PhoneNumber = c.PhoneNumber,
                     IsPrimary = c.IsPrimary,
                     IsActive = c.IsActive,
-                    CreatedAt = c.CreatedAt
+                    CreatedAt = c.CreatedAt,
+                    CompanyIsActive = c.Company.IsActive
                 }).FirstAsync();
 
             return Ok(response);
@@ -209,7 +217,8 @@ namespace CRMSystem.Api.Controllers
                     PhoneNumber = c.PhoneNumber,
                     IsPrimary = c.IsPrimary,
                     IsActive = c.IsActive,
-                    CreatedAt = c.CreatedAt
+                    CreatedAt = c.CreatedAt,
+                    CompanyIsActive = c.Company.IsActive
                 }).FirstAsync();
 
             return Ok(response);

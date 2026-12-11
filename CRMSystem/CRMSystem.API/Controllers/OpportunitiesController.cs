@@ -32,7 +32,7 @@ namespace CRMSystem.Api.Controllers
 
             if (!includeInactive)
             {
-                query = query.Where(op => op.IsActive);
+                query = query.Where(op => op.IsActive && op.Company.IsActive);
             }
 
             var opportunities = await query.Select(op => new OpportunityResponseDto
@@ -52,7 +52,8 @@ namespace CRMSystem.Api.Controllers
                 ClosedAt = op.ClosedAt,
                 Notes = op.Notes,
                 CreatedAt = op.CreatedAt,
-                IsActive = op.IsActive
+                IsActive = op.IsActive,
+                CompanyIsActive = op.Company.IsActive
             }).ToListAsync();
 
             return Ok(opportunities);
@@ -79,12 +80,18 @@ namespace CRMSystem.Api.Controllers
                     ClosedAt = op.ClosedAt,
                     Notes = op.Notes,
                     CreatedAt = op.CreatedAt,
-                    IsActive = op.IsActive
+                    IsActive = op.IsActive,
+                    CompanyIsActive = op.Company.IsActive
                 }).FirstOrDefaultAsync();
 
             if (opportunity == null)
             {
                 return NotFound();
+            }
+
+            if ((!opportunity.IsActive || !opportunity.CompanyIsActive) && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
             }
 
             return Ok(opportunity);
@@ -167,7 +174,8 @@ namespace CRMSystem.Api.Controllers
                     ClosedAt = op.ClosedAt,
                     Notes = op.Notes,
                     CreatedAt = op.CreatedAt,
-                    IsActive = op.IsActive
+                    IsActive = op.IsActive,
+                    CompanyIsActive = op.Company.IsActive
                 }).FirstAsync();
 
             return Ok(response);
@@ -176,7 +184,7 @@ namespace CRMSystem.Api.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<OpportunityResponseDto>> UpdateOpportunity(int id, OpportunityUpdateDto opportunityDto)
         {
-            var opportunity = await _context.Opportunities.FindAsync(id);
+            var opportunity = await _context.Opportunities.Include(oppo => oppo.Company).FirstOrDefaultAsync(oppo => oppo.OpportunityId == id);
             if (opportunity == null)
             {
                 return NotFound();
@@ -185,6 +193,11 @@ namespace CRMSystem.Api.Controllers
             // Só o dono ou um Gestor edita
             var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
             if (opportunity.OwnerId != userId && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
+            }
+
+            if((!opportunity.IsActive || !opportunity.Company.IsActive) && !User.IsInRole("Gestor"))
             {
                 return Forbid();
             }
@@ -235,7 +248,8 @@ namespace CRMSystem.Api.Controllers
                     ClosedAt = op.ClosedAt,
                     Notes = op.Notes,
                     CreatedAt = op.CreatedAt,
-                    IsActive = op.IsActive
+                    IsActive = op.IsActive,
+                    CompanyIsActive = op.Company.IsActive
                 }).FirstAsync();
 
             return Ok(response);
@@ -285,7 +299,7 @@ namespace CRMSystem.Api.Controllers
         [HttpPut("{id}/stage")]
         public async Task<ActionResult<OpportunityResponseDto>> ChangeStage(int id, OpportunityStageDto stageDto)
         {
-            var opportunity = await _context.Opportunities.FindAsync(id);
+            var opportunity = await _context.Opportunities.Include(oppo => oppo.Company).FirstOrDefaultAsync(oppo => oppo.OpportunityId == id);
             if (opportunity == null)
             {
                 return NotFound();
@@ -294,6 +308,11 @@ namespace CRMSystem.Api.Controllers
             // Só o dono ou um Gestor muda a etapa
             var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
             if (opportunity.OwnerId != userId && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
+            }
+
+            if((!opportunity.IsActive || !opportunity.Company.IsActive) && !User.IsInRole("Gestor"))
             {
                 return Forbid();
             }
@@ -336,7 +355,8 @@ namespace CRMSystem.Api.Controllers
                     ClosedAt = op.ClosedAt,
                     Notes = op.Notes,
                     CreatedAt = op.CreatedAt,
-                    IsActive = op.IsActive
+                    IsActive = op.IsActive,
+                    CompanyIsActive = op.Company.IsActive
                 }).FirstAsync();
 
             return Ok(response);

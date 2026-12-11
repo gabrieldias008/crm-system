@@ -22,5 +22,6 @@ namespace CRMSystem.Api.DTOs.Opportunities
         public string? Notes { get; set; }
         public DateTime CreatedAt { get; set; }
         public bool IsActive { get; set; }
+        public bool CompanyIsActive { get; set; }
     }
 }
