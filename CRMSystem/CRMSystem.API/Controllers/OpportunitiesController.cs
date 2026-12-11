@@ -110,12 +110,18 @@ namespace CRMSystem.Api.Controllers
                 return Forbid();
             }
 
-            var companyExists = await _context.Companies
-                .AnyAsync(c => c.CompanyId == opportunityDto.CompanyId && c.IsActive);
+            var company = await _context.Companies
+            .FirstOrDefaultAsync(c => c.CompanyId == opportunityDto.CompanyId && c.IsActive);
 
-            if (!companyExists)
+            if (company == null)
             {
                 return BadRequest("Empresa não encontrada ou inativa.");
+            }
+
+            // Só o responsável pela empresa ou um Gestor cria oportunidades nela
+            if (company.OwnerId != userId && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
             }
 
             var ownerExists = await _context.Users
@@ -197,7 +203,7 @@ namespace CRMSystem.Api.Controllers
                 return Forbid();
             }
 
-            if((!opportunity.IsActive || !opportunity.Company.IsActive) && !User.IsInRole("Gestor"))
+            if ((!opportunity.IsActive || !opportunity.Company.IsActive) && !User.IsInRole("Gestor"))
             {
                 return Forbid();
             }
@@ -312,7 +318,7 @@ namespace CRMSystem.Api.Controllers
                 return Forbid();
             }
 
-            if((!opportunity.IsActive || !opportunity.Company.IsActive) && !User.IsInRole("Gestor"))
+            if ((!opportunity.IsActive || !opportunity.Company.IsActive) && !User.IsInRole("Gestor"))
             {
                 return Forbid();
             }

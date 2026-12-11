@@ -22,7 +22,17 @@ namespace CRMSystem.Api.Controllers
         [HttpGet]
         public async Task<ActionResult<List<TaskResponseDto>>> GetAllTasks()
         {
-            var task = await _context.Tasks.Select(t => new TaskResponseDto
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+            var query = _context.Tasks.AsQueryable(); //query ainda busca todas as tarefas
+
+            // Só o Gestor vê as tarefas de todos
+            if (!User.IsInRole("Gestor"))
+            {
+                query = query.Where(t => t.AssignedToId == userId); //filtra a query
+            }
+
+            var tasks = await query.Select(t => new TaskResponseDto
             {
                 TaskItemId = t.TaskItemId,
                 Title = t.Title,
@@ -39,7 +49,7 @@ namespace CRMSystem.Api.Controllers
                 CreatedAt = t.CreatedAt
             }).ToListAsync();
 
-            return Ok(task);
+            return Ok(tasks);
         }
 
         [HttpGet("{id}")]
@@ -68,6 +78,12 @@ namespace CRMSystem.Api.Controllers
                 return NotFound();
             }
 
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            if (task.AssignedToId != userId && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
+            }
+
             return Ok(task);
         }
 
@@ -91,23 +107,31 @@ namespace CRMSystem.Api.Controllers
 
             if (taskDto.CompanyId != null)
             {
-                var companyExists = await _context.Companies
-                    .AnyAsync(c => c.CompanyId == taskDto.CompanyId && c.IsActive);
+                var company = await _context.Companies
+                    .FirstOrDefaultAsync(c => c.CompanyId == taskDto.CompanyId && c.IsActive);
 
-                if (!companyExists)
+                if (company == null)
                 {
                     return BadRequest("Empresa não encontrada ou inativa.");
+                }
+                if (company.OwnerId != userId && !User.IsInRole("Gestor"))
+                {
+                    return Forbid();
                 }
             }
 
             if (taskDto.OpportunityId != null)
             {
-                var opportunityExists = await _context.Opportunities
-                    .AnyAsync(op => op.OpportunityId == taskDto.OpportunityId && op.IsActive);
+                var opportunity = await _context.Opportunities.Include(op => op.Company)
+                    .FirstOrDefaultAsync(op => op.OpportunityId == taskDto.OpportunityId && op.IsActive);
 
-                if (!opportunityExists)
+                if (opportunity == null)
                 {
                     return BadRequest("Oportunidade não encontrada ou inativa.");
+                }
+                if (opportunity.Company.OwnerId != userId && !User.IsInRole("Gestor"))
+                {
+                    return Forbid();
                 }
             }
 
@@ -164,7 +188,7 @@ namespace CRMSystem.Api.Controllers
         public async Task<ActionResult<TaskResponseDto>> UpdateTask(int id, TaskUpdateDto taskDto)
         {
             var task = await _context.Tasks.FindAsync(id);
-            if (task == null)
+            if (task == null)   
             {
                 return NotFound();
             }
@@ -192,23 +216,31 @@ namespace CRMSystem.Api.Controllers
 
             if (taskDto.CompanyId != null)
             {
-                var companyExists = await _context.Companies
-                    .AnyAsync(c => c.CompanyId == taskDto.CompanyId && c.IsActive);
+                var company = await _context.Companies
+                    .FirstOrDefaultAsync(c => c.CompanyId == taskDto.CompanyId && c.IsActive);
 
-                if (!companyExists)
+                if (company == null)
                 {
                     return BadRequest("Empresa não encontrada ou inativa.");
+                }
+                if(taskDto.CompanyId != task.CompanyId && company.OwnerId != userId && !User.IsInRole("Gestor"))
+                {
+                    return Forbid();
                 }
             }
 
             if (taskDto.OpportunityId != null)
             {
-                var opportunityExists = await _context.Opportunities
-                    .AnyAsync(op => op.OpportunityId == taskDto.OpportunityId && op.IsActive);
+                var opportunity = await _context.Opportunities.Include(op => op.Company)
+                    .FirstOrDefaultAsync(op => op.OpportunityId == taskDto.OpportunityId && op.IsActive);
 
-                if (!opportunityExists)
+                if (opportunity == null)
                 {
                     return BadRequest("Oportunidade não encontrada ou inativa.");
+                }
+                if (taskDto.OpportunityId != task.OpportunityId && opportunity.Company.OwnerId != userId && !User.IsInRole("Gestor"))
+                {
+                    return Forbid();
                 }
             }
 
