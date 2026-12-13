@@ -175,6 +175,11 @@ namespace CRMSystem.Api.Controllers
                 return Forbid();
             }
 
+            if ((!contact.IsActive || !contact.Company.IsActive) && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
+            }
+
             // Ativar/desativar é só do Gestor
             if (contactDto.IsActive != contact.IsActive && !User.IsInRole("Gestor"))
             {
