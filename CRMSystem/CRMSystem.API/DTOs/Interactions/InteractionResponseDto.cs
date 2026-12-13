@@ -1,4 +1,6 @@
-﻿namespace CRMSystem.Api.DTOs.Interactions
+﻿using System.Diagnostics.Eventing.Reader;
+
+namespace CRMSystem.Api.DTOs.Interactions
 {
     public class InteractionResponseDto
     {
@@ -16,5 +18,6 @@
         public DateTime OccurredAt { get; set; }
         public string Summary { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }
+        public bool CompanyIsActive { get; set; }
     }
 }

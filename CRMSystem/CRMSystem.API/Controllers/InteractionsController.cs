@@ -21,9 +21,19 @@ namespace CRMSystem.Api.Controllers
 
         // GET /api/Interactions?companyId=1&opportunityId=2 (filtros opcionais)
         [HttpGet]
-        public async Task<ActionResult<List<InteractionResponseDto>>> GetAllInteractions(int? companyId, int? opportunityId)
+        public async Task<ActionResult<List<InteractionResponseDto>>> GetAllInteractions(int? companyId, int? opportunityId, bool includeInactive = false)
         {
+            if(includeInactive && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
+            }
+
             var query = _context.Interactions.AsQueryable();
+
+            if(!includeInactive)
+            {
+                query = query.Where(i => i.Company.IsActive == true);
+            }
 
             if (companyId != null)
             {
@@ -52,7 +62,8 @@ namespace CRMSystem.Api.Controllers
                     InteractionTypeName = i.InteractionType.Name,
                     OccurredAt = i.OccurredAt,
                     Summary = i.Summary,
-                    CreatedAt = i.CreatedAt
+                    CreatedAt = i.CreatedAt,
+                    CompanyIsActive = i.Company.IsActive
                 }).ToListAsync();
 
             return Ok(interactions);
@@ -78,12 +89,18 @@ namespace CRMSystem.Api.Controllers
                     InteractionTypeName = i.InteractionType.Name,
                     OccurredAt = i.OccurredAt,
                     Summary = i.Summary,
-                    CreatedAt = i.CreatedAt
+                    CreatedAt = i.CreatedAt,
+                    CompanyIsActive = i.Company.IsActive
                 }).FirstOrDefaultAsync();
 
             if (interaction == null)
             {
                 return NotFound();
+            }
+
+            if(!interaction.CompanyIsActive && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
             }
 
             return Ok(interaction);
@@ -95,12 +112,16 @@ namespace CRMSystem.Api.Controllers
 
             var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
-            var companyExists = await _context.Companies
-                .AnyAsync(c => c.CompanyId == interactionDto.CompanyId && c.IsActive);
+            var company = await _context.Companies.FirstOrDefaultAsync(c => c.CompanyId == interactionDto.CompanyId && c.IsActive);
 
-            if (!companyExists)
+            if(company == null)
             {
-                return BadRequest("Empresa não encontrada ou inativa.");
+                return BadRequest("Empresa não encontrada ou inativa");
+            }
+
+            if(company.OwnerId != userId && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
             }
 
             var userExists = await _context.Users
@@ -179,20 +200,26 @@ namespace CRMSystem.Api.Controllers
                     InteractionTypeName = i.InteractionType.Name,
                     OccurredAt = i.OccurredAt,
                     Summary = i.Summary,
-                    CreatedAt = i.CreatedAt
+                    CreatedAt = i.CreatedAt,
+                    CompanyIsActive = i.Company.IsActive
                 }).FirstAsync();
 
             return Ok(response);
         }
 
-        [Authorize(Roles = "Gestor")]
         [HttpDelete("{id}")]
         public async Task<ActionResult> DeleteInteraction(int id)
         {
             var interaction = await _context.Interactions.FindAsync(id);
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
             if (interaction == null)
             {
                 return NotFound();
+            }
+
+            if(interaction.UserId != userId && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
             }
 
             _context.Interactions.Remove(interaction);
