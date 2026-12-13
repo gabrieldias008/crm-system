@@ -26,7 +26,7 @@ namespace CRMSystem.Api.Controllers
             var isGestor = User.IsInRole("Gestor");
 
             // Oportunidades ativas, o comercial só vê as suas
-            var opportunities = _context.Opportunities.Where(o => o.IsActive);
+            var opportunities = _context.Opportunities.Where(o => o.IsActive && o.Company.IsActive == true);
             //Comercial
             if (!isGestor)
             {
@@ -78,7 +78,7 @@ namespace CRMSystem.Api.Controllers
             var isGestor = User.IsInRole("Gestor");
 
             // Oportunidades ativas, o comercial só vê as suas
-            var opportunities = _context.Opportunities.Where(o => o.IsActive);
+            var opportunities = _context.Opportunities.Where(o => o.IsActive && o.Company.IsActive == true);
             if (!isGestor)
             {
                 opportunities = opportunities.Where(o => o.OwnerId == currentUserId);
@@ -105,7 +105,7 @@ namespace CRMSystem.Api.Controllers
             var isGestor = User.IsInRole("Gestor");
 
             // Oportunidades ativas, o comercial só vê as suas
-            var opportunities = _context.Opportunities.Where(o => o.IsActive);
+            var opportunities = _context.Opportunities.Where(o => o.IsActive && o.Company.IsActive == true);
             if (!isGestor)
             {
                 opportunities = opportunities.Where(o => o.OwnerId == currentUserId);
@@ -157,7 +157,7 @@ namespace CRMSystem.Api.Controllers
             var currentUserId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
             var isGestor = User.IsInRole("Gestor");
 
-            var interactions = _context.Interactions.AsQueryable(); //Todas as interações (para o Gestor)
+            var interactions = _context.Interactions.Where(i => i.Company.IsActive); //Todas as interações de empresas ativas
             //Comercial
             if (!isGestor)
             {
@@ -191,9 +191,9 @@ namespace CRMSystem.Api.Controllers
                 {
                     UserId = u.UserId,
                     UserName = u.FullName,
-                    OpenOpportunities = _context.Opportunities.Count(o => o.OwnerId == u.UserId && o.IsActive && o.StageId != 5 && o.StageId != 6),
-                    WonOpportunities = _context.Opportunities.Count(o => o.OwnerId == u.UserId && o.IsActive && o.StageId == 5),
-                    WonAmount = _context.Opportunities.Where(o => o.OwnerId == u.UserId && o.IsActive && o.StageId == 5).Sum(o => o.Amount)
+                    OpenOpportunities = _context.Opportunities.Count(o => o.OwnerId == u.UserId && o.IsActive && o.StageId != 5 && o.StageId != 6 && o.Company.IsActive),
+                    WonOpportunities = _context.Opportunities.Count(o => o.OwnerId == u.UserId && o.IsActive && o.StageId == 5 && o.Company.IsActive),
+                    WonAmount = _context.Opportunities.Where(o => o.OwnerId == u.UserId && o.IsActive && o.StageId == 5 && o.Company.IsActive).Sum(o => o.Amount)
                 })
                 .OrderByDescending(x => x.WonAmount) //Orderna por melhor vendedor
                 .ToListAsync();
