@@ -1,4 +1,5 @@
-﻿using CRMSystem.Api.Data;
+﻿using CRMSystem.Api.Constants;
+using CRMSystem.Api.Data;
 using CRMSystem.Api.DTOs.Opportunities;
 using CRMSystem.Api.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -153,7 +154,7 @@ namespace CRMSystem.Api.Controllers
                 Amount = opportunityDto.Amount,
                 ExpectedCloseDate = opportunityDto.ExpectedCloseDate,
                 Notes = opportunityDto.Notes,
-                StageId = 1,
+                StageId = StageIds.New,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
             };
@@ -329,9 +330,14 @@ namespace CRMSystem.Api.Controllers
                 return BadRequest("Estado não encontrado.");
             }
 
+            if ((opportunity.StageId == StageIds.Won || opportunity.StageId == StageIds.Lost) && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
+            }
+
             opportunity.StageId = stage.StageId;
 
-            if (stage.Name == "Ganho" || stage.Name == "Perdido")
+            if (stage.StageId == StageIds.Won || stage.StageId == StageIds.Lost)
             {
                 opportunity.ClosedAt = DateTime.UtcNow;
             }

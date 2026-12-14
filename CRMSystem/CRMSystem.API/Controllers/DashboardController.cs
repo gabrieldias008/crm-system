@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using CRMSystem.Api.Constants;
 
 namespace CRMSystem.Api.Controllers
 {
@@ -42,15 +43,15 @@ namespace CRMSystem.Api.Controllers
             }
 
             var openAmount = await opportunities
-                .Where(o => o.StageId != 5 && o.StageId != 6)
+                .Where(o => o.StageId != StageIds.Won && o.StageId != StageIds.Lost)
                 .SumAsync(o => o.Amount);
 
             var wonAmount = await opportunities
-                .Where(o => o.StageId == 5)
+                .Where(o => o.StageId == StageIds.Won)
                 .SumAsync(o => o.Amount);
 
-            var qtdWon = await opportunities.Where(o => o.StageId == 5).CountAsync();
-            var qtdLost = await opportunities.Where(o => o.StageId == 6).CountAsync();
+            var qtdWon = await opportunities.Where(o => o.StageId == StageIds.Won).CountAsync();
+            var qtdLost = await opportunities.Where(o => o.StageId == StageIds.Lost).CountAsync();
 
             decimal conversionRate = 0;
             if (qtdWon + qtdLost != 0)
@@ -111,7 +112,7 @@ namespace CRMSystem.Api.Controllers
                 opportunities = opportunities.Where(o => o.OwnerId == currentUserId);
             }
 
-            var closingSoon = await opportunities.Where(op => op.StageId != 5 && op.StageId != 6 && op.ExpectedCloseDate != null)
+            var closingSoon = await opportunities.Where(op => op.StageId != StageIds.Won && op.StageId != StageIds.Lost && op.ExpectedCloseDate != null)
                 .OrderBy(op => op.ExpectedCloseDate).Take(5).Select(op => new ClosingSoonDto
                 {
                     OpportunityId = op.OpportunityId,
@@ -191,9 +192,9 @@ namespace CRMSystem.Api.Controllers
                 {
                     UserId = u.UserId,
                     UserName = u.FullName,
-                    OpenOpportunities = _context.Opportunities.Count(o => o.OwnerId == u.UserId && o.IsActive && o.StageId != 5 && o.StageId != 6 && o.Company.IsActive),
-                    WonOpportunities = _context.Opportunities.Count(o => o.OwnerId == u.UserId && o.IsActive && o.StageId == 5 && o.Company.IsActive),
-                    WonAmount = _context.Opportunities.Where(o => o.OwnerId == u.UserId && o.IsActive && o.StageId == 5 && o.Company.IsActive).Sum(o => o.Amount)
+                    OpenOpportunities = _context.Opportunities.Count(o => o.OwnerId == u.UserId && o.IsActive && o.StageId != StageIds.Won && o.StageId != StageIds.Lost && o.Company.IsActive),
+                    WonOpportunities = _context.Opportunities.Count(o => o.OwnerId == u.UserId && o.IsActive && o.StageId == StageIds.Won && o.Company.IsActive),
+                    WonAmount = _context.Opportunities.Where(o => o.OwnerId == u.UserId && o.IsActive && o.StageId == StageIds.Won && o.Company.IsActive).Sum(o => o.Amount)
                 })
                 .OrderByDescending(x => x.WonAmount) //Orderna por melhor vendedor
                 .ToListAsync();
