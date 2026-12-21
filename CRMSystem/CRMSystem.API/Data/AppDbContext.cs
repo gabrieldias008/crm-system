@@ -19,6 +19,7 @@ public class AppDbContext : DbContext
     public DbSet<TaskItem> Tasks { get; set; }
     public DbSet<Interaction> Interactions { get; set; }
     public DbSet<InteractionType> InteractionTypes { get; set; }
+    public DbSet<LossReason> LossReasons { get; set; }
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -55,6 +56,13 @@ public class AppDbContext : DbContext
             new Area { AreaId = 5, AreaName = "Indústria" },
             new Area { AreaId = 6, AreaName = "Serviços" },
             new Area { AreaId = 7, AreaName = "Outro" });
+
+        modelBuilder.Entity<LossReason>().HasData(
+            new LossReason { LossReasonId = 1, Name = "Preço", IsActive = true },
+            new LossReason { LossReasonId = 2, Name = "Concorrente", IsActive = true },
+            new LossReason { LossReasonId = 3, Name = "Sem resposta", IsActive = true },
+            new LossReason { LossReasonId = 4, Name = "Outro", IsActive = true });
+
     }
 
 }

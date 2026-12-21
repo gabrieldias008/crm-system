@@ -1,8 +1,4 @@
-﻿using CRMSystem.Api.Models;
-using Microsoft.EntityFrameworkCore;
-using System.ComponentModel.DataAnnotations;
-
-namespace CRMSystem.Api.DTOs.Opportunities
+﻿namespace CRMSystem.Api.DTOs.Opportunities
 {
     public class OpportunityResponseDto
     {
@@ -23,5 +19,7 @@ namespace CRMSystem.Api.DTOs.Opportunities
         public DateTime CreatedAt { get; set; }
         public bool IsActive { get; set; }
         public bool CompanyIsActive { get; set; }
+        public int? LossReasonId { get; set; }
+        public string? LossReasonName { get; set; }
     }
 }

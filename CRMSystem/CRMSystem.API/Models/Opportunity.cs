@@ -24,5 +24,7 @@ namespace CRMSystem.Api.Models
         public string? Notes { get; set; }
         public DateTime CreatedAt { get; set; }
         public bool IsActive { get; set; }
+        public LossReason? LossReason { get; set; }
+        public int? LossReasonId { get; set; }
     }
 }

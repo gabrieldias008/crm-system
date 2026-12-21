@@ -54,7 +54,9 @@ namespace CRMSystem.Api.Controllers
                 Notes = op.Notes,
                 CreatedAt = op.CreatedAt,
                 IsActive = op.IsActive,
-                CompanyIsActive = op.Company.IsActive
+                CompanyIsActive = op.Company.IsActive,
+                LossReasonId = op.LossReasonId,
+                LossReasonName = op.LossReason != null ? op.LossReason.Name : null
             }).ToListAsync();
 
             return Ok(opportunities);
@@ -82,7 +84,9 @@ namespace CRMSystem.Api.Controllers
                     Notes = op.Notes,
                     CreatedAt = op.CreatedAt,
                     IsActive = op.IsActive,
-                    CompanyIsActive = op.Company.IsActive
+                    CompanyIsActive = op.Company.IsActive,
+                    LossReasonId = op.LossReasonId,
+                    LossReasonName = op.LossReason != null ? op.LossReason.Name : null
                 }).FirstOrDefaultAsync();
 
             if (opportunity == null)
@@ -182,7 +186,9 @@ namespace CRMSystem.Api.Controllers
                     Notes = op.Notes,
                     CreatedAt = op.CreatedAt,
                     IsActive = op.IsActive,
-                    CompanyIsActive = op.Company.IsActive
+                    CompanyIsActive = op.Company.IsActive,
+                    LossReasonId = op.LossReasonId,
+                    LossReasonName = op.LossReason != null ? op.LossReason.Name : null
                 }).FirstAsync();
 
             return Ok(response);
@@ -256,7 +262,9 @@ namespace CRMSystem.Api.Controllers
                     Notes = op.Notes,
                     CreatedAt = op.CreatedAt,
                     IsActive = op.IsActive,
-                    CompanyIsActive = op.Company.IsActive
+                    CompanyIsActive = op.Company.IsActive,
+                    LossReasonId = op.LossReasonId,
+                    LossReasonName = op.LossReason != null ? op.LossReason.Name : null
                 }).FirstAsync();
 
             return Ok(response);
@@ -335,6 +343,22 @@ namespace CRMSystem.Api.Controllers
                 return Forbid();
             }
 
+            if (stage.StageId == StageIds.Lost)
+            {
+                if (stageDto.LossReasonId == null)
+                {
+                    return BadRequest("Indique o motivo da perda.");
+                }
+
+                var reasonValid = await _context.LossReasons
+                    .AnyAsync(r => r.LossReasonId == stageDto.LossReasonId && r.IsActive);
+
+                if (!reasonValid)
+                {
+                    return BadRequest("Motivo de perda inválido ou inativo.");
+                }
+            }
+
             opportunity.StageId = stage.StageId;
 
             if (stage.StageId == StageIds.Won || stage.StageId == StageIds.Lost)
@@ -345,6 +369,9 @@ namespace CRMSystem.Api.Controllers
             {
                 opportunity.ClosedAt = null;
             }
+
+            // Só as perdidas têm motivo; ao mudar para outra fase, limpa
+            opportunity.LossReasonId = stage.StageId == StageIds.Lost ? stageDto.LossReasonId : null;
 
             await _context.SaveChangesAsync();
 
@@ -368,7 +395,9 @@ namespace CRMSystem.Api.Controllers
                     Notes = op.Notes,
                     CreatedAt = op.CreatedAt,
                     IsActive = op.IsActive,
-                    CompanyIsActive = op.Company.IsActive
+                    CompanyIsActive = op.Company.IsActive,
+                    LossReasonId = op.LossReasonId,
+                    LossReasonName = op.LossReason != null ? op.LossReason.Name : null
                 }).FirstAsync();
 
             return Ok(response);

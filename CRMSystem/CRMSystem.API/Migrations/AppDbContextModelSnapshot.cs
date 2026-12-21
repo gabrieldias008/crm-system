@@ -271,6 +271,52 @@ namespace CRMSystem.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CRMSystem.Api.Models.LossReason", b =>
+                {
+                    b.Property<int>("LossReasonId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("LossReasonId"));
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("LossReasonId");
+
+                    b.ToTable("LossReasons");
+
+                    b.HasData(
+                        new
+                        {
+                            LossReasonId = 1,
+                            IsActive = true,
+                            Name = "Preço"
+                        },
+                        new
+                        {
+                            LossReasonId = 2,
+                            IsActive = true,
+                            Name = "Concorrente"
+                        },
+                        new
+                        {
+                            LossReasonId = 3,
+                            IsActive = true,
+                            Name = "Sem resposta"
+                        },
+                        new
+                        {
+                            LossReasonId = 4,
+                            IsActive = true,
+                            Name = "Outro"
+                        });
+                });
+
             modelBuilder.Entity("CRMSystem.Api.Models.Opportunity", b =>
                 {
                     b.Property<int>("OpportunityId")
@@ -301,6 +347,9 @@ namespace CRMSystem.Api.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<int?>("LossReasonId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Notes")
                         .HasColumnType("nvarchar(max)");
 
@@ -320,6 +369,8 @@ namespace CRMSystem.Api.Migrations
                     b.HasIndex("CompanyId");
 
                     b.HasIndex("ContactId");
+
+                    b.HasIndex("LossReasonId");
 
                     b.HasIndex("OwnerId");
 
@@ -593,6 +644,11 @@ namespace CRMSystem.Api.Migrations
                         .HasForeignKey("ContactId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("CRMSystem.Api.Models.LossReason", "LossReason")
+                        .WithMany()
+                        .HasForeignKey("LossReasonId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("CRMSystem.Api.Models.User", "Owner")
                         .WithMany()
                         .HasForeignKey("OwnerId")
@@ -608,6 +664,8 @@ namespace CRMSystem.Api.Migrations
                     b.Navigation("Company");
 
                     b.Navigation("Contact");
+
+                    b.Navigation("LossReason");
 
                     b.Navigation("Owner");
 
