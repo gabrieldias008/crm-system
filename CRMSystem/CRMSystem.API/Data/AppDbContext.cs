@@ -20,6 +20,7 @@ public class AppDbContext : DbContext
     public DbSet<Interaction> Interactions { get; set; }
     public DbSet<InteractionType> InteractionTypes { get; set; }
     public DbSet<LossReason> LossReasons { get; set; }
+    public DbSet<StageHistory> StageHistories { get; set; }
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -62,6 +63,26 @@ public class AppDbContext : DbContext
             new LossReason { LossReasonId = 2, Name = "Concorrente", IsActive = true },
             new LossReason { LossReasonId = 3, Name = "Sem resposta", IsActive = true },
             new LossReason { LossReasonId = 4, Name = "Outro", IsActive = true });
+
+        modelBuilder.Entity<StageHistory>(entity =>
+        {
+            entity.HasOne(h => h.Opportunity).WithMany()
+                .HasForeignKey(h => h.OpportunityId).OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(h => h.FromStage).WithMany()
+                .HasForeignKey(h => h.FromStageId).OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(h => h.ToStage).WithMany()
+                .HasForeignKey(h => h.ToStageId).OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(h => h.ChangedByUser).WithMany()
+                .HasForeignKey(h => h.ChangedByUserId).OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(h => h.LossReason).WithMany()
+                .HasForeignKey(h => h.LossReasonId).OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(h => h.OpportunityId);
+        });
 
     }
 

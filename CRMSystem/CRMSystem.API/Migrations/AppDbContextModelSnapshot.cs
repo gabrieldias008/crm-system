@@ -468,6 +468,47 @@ namespace CRMSystem.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CRMSystem.Api.Models.StageHistory", b =>
+                {
+                    b.Property<int>("StageHistoryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("StageHistoryId"));
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ChangedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FromStageId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("LossReasonId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OpportunityId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ToStageId")
+                        .HasColumnType("int");
+
+                    b.HasKey("StageHistoryId");
+
+                    b.HasIndex("ChangedByUserId");
+
+                    b.HasIndex("FromStageId");
+
+                    b.HasIndex("LossReasonId");
+
+                    b.HasIndex("OpportunityId");
+
+                    b.HasIndex("ToStageId");
+
+                    b.ToTable("StageHistories");
+                });
+
             modelBuilder.Entity("CRMSystem.Api.Models.TaskItem", b =>
                 {
                     b.Property<int>("TaskItemId")
@@ -670,6 +711,48 @@ namespace CRMSystem.Api.Migrations
                     b.Navigation("Owner");
 
                     b.Navigation("Stage");
+                });
+
+            modelBuilder.Entity("CRMSystem.Api.Models.StageHistory", b =>
+                {
+                    b.HasOne("CRMSystem.Api.Models.User", "ChangedByUser")
+                        .WithMany()
+                        .HasForeignKey("ChangedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CRMSystem.Api.Models.Stage", "FromStage")
+                        .WithMany()
+                        .HasForeignKey("FromStageId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CRMSystem.Api.Models.LossReason", "LossReason")
+                        .WithMany()
+                        .HasForeignKey("LossReasonId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CRMSystem.Api.Models.Opportunity", "Opportunity")
+                        .WithMany()
+                        .HasForeignKey("OpportunityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CRMSystem.Api.Models.Stage", "ToStage")
+                        .WithMany()
+                        .HasForeignKey("ToStageId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ChangedByUser");
+
+                    b.Navigation("FromStage");
+
+                    b.Navigation("LossReason");
+
+                    b.Navigation("Opportunity");
+
+                    b.Navigation("ToStage");
                 });
 
             modelBuilder.Entity("CRMSystem.Api.Models.TaskItem", b =>

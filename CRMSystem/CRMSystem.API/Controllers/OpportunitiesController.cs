@@ -1,6 +1,7 @@
 ﻿using CRMSystem.Api.Constants;
 using CRMSystem.Api.Data;
 using CRMSystem.Api.DTOs.Opportunities;
+using CRMSystem.Api.DTOs.StageHistory;
 using CRMSystem.Api.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -100,6 +101,39 @@ namespace CRMSystem.Api.Controllers
             }
 
             return Ok(opportunity);
+        }
+
+        [HttpGet("{id}/history")]
+        public async Task<ActionResult<List<StageHistoryResponseDto>>> GetOpportunityHistory(int id)
+        {
+            var opportunity = await _context.Opportunities.Include(op => op.Company).FirstOrDefaultAsync(op => op.OpportunityId == id);
+
+            if (opportunity == null)
+            {
+                return NotFound();
+            }
+            if ((!opportunity.IsActive || !opportunity.Company.IsActive) && !User.IsInRole("Gestor"))
+            {
+                return Forbid();
+            }
+
+            var history = await _context.StageHistories.Where(sh => sh.OpportunityId == opportunity.OpportunityId).
+                OrderByDescending(sh => sh.ChangedAt).Select(sh => new StageHistoryResponseDto
+                {
+                    StageHistoryId = sh.StageHistoryId,
+                    FromStageId = sh.FromStageId,
+                    FromStageName = sh.FromStage.Name,
+                    ToStageId = sh.ToStageId,
+                    ToStageName = sh.ToStage.Name,
+                    ChangedByUserId = sh.ChangedByUserId,
+                    ChangedByUserName = sh.ChangedByUser.FullName,
+                    ChangedAt = sh.ChangedAt,
+                    LossReasonId = sh.LossReasonId,
+                    LossReasonName = sh.LossReason != null ? sh.LossReason.Name : null
+                }).ToListAsync();
+
+            return Ok(history);
+
         }
 
         [HttpPost]
@@ -359,7 +393,22 @@ namespace CRMSystem.Api.Controllers
                 }
             }
 
+            var oldStageId = opportunity.StageId;
+
             opportunity.StageId = stage.StageId;
+
+            if (opportunity.StageId != oldStageId)
+            {
+                _context.StageHistories.Add(new StageHistory
+                {
+                    OpportunityId = opportunity.OpportunityId,
+                    FromStageId = oldStageId,
+                    ToStageId = opportunity.StageId,
+                    ChangedByUserId = userId,
+                    ChangedAt = DateTime.UtcNow,
+                    LossReasonId = stage.StageId == StageIds.Lost ? stageDto.LossReasonId : null
+                });
+            }
 
             if (stage.StageId == StageIds.Won || stage.StageId == StageIds.Lost)
             {
