@@ -315,15 +315,43 @@ namespace CRMSystem.Api.Controllers
                 return NotFound();
             }
 
-            var ownerExists = await _context.Users
-                .AnyAsync(u => u.UserId == ownerDto.NewOwnerId && u.IsActive);
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
-            if (!ownerExists)
+            // Se o dono não mudar, não há nada a fazer nem a registar
+            if (opportunity.OwnerId == ownerDto.NewOwnerId)
+            {
+                return NoContent();
+            }
+
+            var newOwnerName = await _context.Users
+                .Where(u => u.UserId == ownerDto.NewOwnerId && u.IsActive)
+                .Select(u => u.FullName)
+                .FirstOrDefaultAsync();
+
+            if (newOwnerName == null)
             {
                 return BadRequest("Utilizador não encontrado ou inativo.");
             }
 
+            var oldOwnerName = await _context.Users
+                .Where(u => u.UserId == opportunity.OwnerId)
+                .Select(u => u.FullName)
+                .FirstAsync();
+
             opportunity.OwnerId = ownerDto.NewOwnerId;
+
+            _context.Interactions.Add(new Interaction
+            {
+                CompanyId = opportunity.CompanyId,
+                OpportunityId = opportunity.OpportunityId,
+                UserId = userId,
+                InteractionTypeId = InteractionTypeIds.OwnerChange,
+                OccurredAt = DateTime.UtcNow,
+                CreatedAt = DateTime.UtcNow,
+                Summary = $"Oportunidade \"{opportunity.Title}\" passou de {oldOwnerName} para {newOwnerName}.",
+                IsSystem = true
+            });
+
             await _context.SaveChangesAsync();
 
             return NoContent();
@@ -399,6 +427,29 @@ namespace CRMSystem.Api.Controllers
 
             if (opportunity.StageId != oldStageId)
             {
+                // Nome da fase antiga
+                var oldStageName = await _context.Stages
+                    .Where(s => s.StageId == oldStageId)
+                    .Select(s => s.Name)
+                    .FirstAsync();
+
+                // lossReasonName, só se passou para Perdido
+                string? lossReasonName = null;
+                if (stage.StageId == StageIds.Lost)
+                {
+                    lossReasonName = await _context.LossReasons
+                        .Where(r => r.LossReasonId == stageDto.LossReasonId)
+                        .Select(r => r.Name)
+                        .FirstAsync();
+                }
+
+                var summary = $"Oportunidade \"{opportunity.Title}\" passou de {oldStageName} para {stage.Name}";
+                if (lossReasonName != null)
+                {
+                    summary += $" (motivo: {lossReasonName})";
+                }
+                summary += ".";
+
                 _context.StageHistories.Add(new StageHistory
                 {
                     OpportunityId = opportunity.OpportunityId,
@@ -407,6 +458,18 @@ namespace CRMSystem.Api.Controllers
                     ChangedByUserId = userId,
                     ChangedAt = DateTime.UtcNow,
                     LossReasonId = stage.StageId == StageIds.Lost ? stageDto.LossReasonId : null
+                });
+
+                _context.Interactions.Add(new Interaction
+                {
+                    CompanyId = opportunity.CompanyId,
+                    OpportunityId = opportunity.OpportunityId,
+                    UserId = userId,
+                    InteractionTypeId = InteractionTypeIds.StageChange,
+                    OccurredAt = DateTime.UtcNow,
+                    CreatedAt = DateTime.UtcNow,
+                    Summary = summary,
+                    IsSystem = true
                 });
             }
 

@@ -16,5 +16,6 @@
         public DateTime OccurredAt { get; set; }
         public string Summary { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }
+        public bool IsSystem { get; set; }
     }
 }

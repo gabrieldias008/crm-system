@@ -1,4 +1,5 @@
-﻿using CRMSystem.Api.Data;
+﻿using CRMSystem.Api.Constants;
+using CRMSystem.Api.Data;
 using CRMSystem.Api.DTOs.Companies;
 using CRMSystem.Api.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -244,15 +245,42 @@ namespace CRMSystem.Api.Controllers
                 return NotFound();
             }
 
-            var ownerExists = await _context.Users
-                .AnyAsync(u => u.UserId == ownerDto.NewOwnerId && u.IsActive);
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
-            if (!ownerExists)
+            // Se o dono não mudar, não há nada a fazer nem a registar
+            if (company.OwnerId == ownerDto.NewOwnerId)
+            {
+                return NoContent();
+            }
+
+            var newOwnerName = await _context.Users
+                .Where(u => u.UserId == ownerDto.NewOwnerId && u.IsActive)
+                .Select(u => u.FullName)
+                .FirstOrDefaultAsync();
+
+            if (newOwnerName == null)
             {
                 return BadRequest("Utilizador não encontrado ou inativo.");
             }
 
+            var oldOwnerName = await _context.Users
+                .Where(u => u.UserId == company.OwnerId)
+                .Select(u => u.FullName)
+                .FirstAsync();
+
             company.OwnerId = ownerDto.NewOwnerId;
+
+            _context.Interactions.Add(new Interaction
+            {
+                CompanyId = company.CompanyId,
+                UserId = userId,
+                InteractionTypeId = InteractionTypeIds.OwnerChange,
+                OccurredAt = DateTime.UtcNow,
+                CreatedAt = DateTime.UtcNow,
+                Summary = $"Empresa \"{company.CompanyName}\" passou de {oldOwnerName} para {newOwnerName}.",
+                IsSystem = true
+            });
+
             await _context.SaveChangesAsync();
 
             return NoContent();

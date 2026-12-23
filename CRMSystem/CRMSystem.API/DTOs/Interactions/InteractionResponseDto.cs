@@ -19,5 +19,6 @@ namespace CRMSystem.Api.DTOs.Interactions
         public string Summary { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }
         public bool CompanyIsActive { get; set; }
+        public bool IsSystem { get; set; }
     }
 }

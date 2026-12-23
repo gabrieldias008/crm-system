@@ -158,8 +158,7 @@ namespace CRMSystem.Api.Controllers
             var currentUserId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
             var isGestor = User.IsInRole("Gestor");
 
-            var interactions = _context.Interactions.Where(i => i.Company.IsActive); //Todas as interações de empresas ativas
-            //Comercial
+            var interactions = _context.Interactions.Where(i => i.Company.IsActive && !i.IsSystem); // Interações manuais de empresas ativas
             if (!isGestor)
             {
                 interactions = interactions.Where(i => i.UserId == currentUserId);

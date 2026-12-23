@@ -47,7 +47,9 @@ public class AppDbContext : DbContext
             new InteractionType { InteractionTypeId = 1, Name = "Chamada" },
             new InteractionType { InteractionTypeId = 2, Name = "Email" },
             new InteractionType { InteractionTypeId = 3, Name = "Reunião" },
-            new InteractionType { InteractionTypeId = 4, Name = "Nota" });
+            new InteractionType { InteractionTypeId = 4, Name = "Nota" },
+            new InteractionType { InteractionTypeId = 5, Name = "Mudança de fase" },
+            new InteractionType { InteractionTypeId = 6, Name = "Reatribuição" });
 
         modelBuilder.Entity<Area>().HasData(
             new Area { AreaId = 1, AreaName = "Tecnologia" },

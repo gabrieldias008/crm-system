@@ -203,6 +203,9 @@ namespace CRMSystem.Api.Migrations
                     b.Property<int>("InteractionTypeId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsSystem")
+                        .HasColumnType("bit");
+
                     b.Property<DateTime>("OccurredAt")
                         .HasColumnType("datetime2");
 
@@ -268,6 +271,16 @@ namespace CRMSystem.Api.Migrations
                         {
                             InteractionTypeId = 4,
                             Name = "Nota"
+                        },
+                        new
+                        {
+                            InteractionTypeId = 5,
+                            Name = "Mudança de fase"
+                        },
+                        new
+                        {
+                            InteractionTypeId = 6,
+                            Name = "Reatribuição"
                         });
                 });
 

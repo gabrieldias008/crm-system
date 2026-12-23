@@ -63,7 +63,8 @@ namespace CRMSystem.Api.Controllers
                     OccurredAt = i.OccurredAt,
                     Summary = i.Summary,
                     CreatedAt = i.CreatedAt,
-                    CompanyIsActive = i.Company.IsActive
+                    CompanyIsActive = i.Company.IsActive,
+                    IsSystem = i.IsSystem
                 }).ToListAsync();
 
             return Ok(interactions);
@@ -90,7 +91,8 @@ namespace CRMSystem.Api.Controllers
                     OccurredAt = i.OccurredAt,
                     Summary = i.Summary,
                     CreatedAt = i.CreatedAt,
-                    CompanyIsActive = i.Company.IsActive
+                    CompanyIsActive = i.Company.IsActive,
+                    IsSystem = i.IsSystem
                 }).FirstOrDefaultAsync();
 
             if (interaction == null)
@@ -201,7 +203,8 @@ namespace CRMSystem.Api.Controllers
                     OccurredAt = i.OccurredAt,
                     Summary = i.Summary,
                     CreatedAt = i.CreatedAt,
-                    CompanyIsActive = i.Company.IsActive
+                    CompanyIsActive = i.Company.IsActive,
+                    IsSystem = i.IsSystem
                 }).FirstAsync();
 
             return Ok(response);
@@ -220,6 +223,11 @@ namespace CRMSystem.Api.Controllers
             if(interaction.UserId != userId && !User.IsInRole("Gestor"))
             {
                 return Forbid();
+            }
+
+            if(interaction.IsSystem == true)
+            {
+                return BadRequest("As interações do sistema não podem ser apagadas.");
             }
 
             _context.Interactions.Remove(interaction);
